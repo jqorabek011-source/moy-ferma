@@ -1,0 +1,4 @@
+Telegram bot: https://t.me/MoyFermaBot
+
+After deployment, set the Render HTTPS URL in @BotFather using /setmenubutton. Also configure Main Mini App if you want the direct app link:
+https://t.me/MoyFermaBot?startapp
