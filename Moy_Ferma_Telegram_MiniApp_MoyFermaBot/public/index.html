@@ -1,0 +1,1257 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Мой Ферма — 6.3 · Telegram Mini App</title>
+<meta name="claude:search" content="Мой Ферма — ферма учун мобил илова: моллар олди-сотдиси, ем омбори ва кунлик рацион, даволаш, витамин ва бошқа харажатлар. Ҳар бир молнинг таннархи (cost price) ва фойдаси автоматик ҳисобланади. Айфонда бош экранга қўйиш мумкин. Ферма дафтари, чорвачилик ҳисоби.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
+<style>
+/* Layout: phone-first app shell. Large title on top, content cards, fixed bottom tab bar, bottom-sheet forms. Field green on a green-grey ground. */
+:root{
+  --bg:#F1F4EE; --card:#FFFFFF; --ink:#18261E; --muted:#5C6C62; --line:#DAE1D6;
+  --accent:#2E6B4E; --accent-ink:#FFFFFF; --soft:#E3EEE6;
+  --ok:#2E7D32; --warn:#A8690F; --bad:#B3261E; --warn-bg:#FBF0DC; --bad-bg:#FBE4E1;
+  --c-buy:#2E6B4E; --c-feed:#D4A72C; --c-treat:#3B7EA1; --c-vit:#8E6BB0; --c-other:#8A948C;
+  --shadow:0 1px 2px rgba(24,38,30,.06);
+  --head:'Manrope','Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111913; --card:#1A251E; --ink:#E7EFE9; --muted:#96A79C; --line:#2A392F;
+  --accent:#6FBF94; --accent-ink:#0D1A12; --soft:#22332A;
+  --ok:#7CCB86; --warn:#E0B04A; --bad:#F2877F; --warn-bg:#352B14; --bad-bg:#3A1F1D;
+  --c-buy:#6FBF94; --c-feed:#E0B93F; --c-treat:#6AAED1; --c-vit:#B494D1; --c-other:#8E998F;
+  --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111913; --card:#1A251E; --ink:#E7EFE9; --muted:#96A79C; --line:#2A392F;
+  --accent:#6FBF94; --accent-ink:#0D1A12; --soft:#22332A;
+  --ok:#7CCB86; --warn:#E0B04A; --bad:#F2877F; --warn-bg:#352B14; --bad-bg:#3A1F1D;
+  --c-buy:#6FBF94; --c-feed:#E0B93F; --c-treat:#6AAED1; --c-vit:#B494D1; --c-other:#8E998F;
+  --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;padding-top:var(--tg-content-safe-area-inset-top,env(safe-area-inset-top,0px));
+  padding-block:0 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:20px 0 12px}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.01em}
+.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}.profile-top-btn{width:auto;min-height:40px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;white-space:nowrap}.profile-top-btn svg{flex:none}.lang-select{width:auto;min-height:40px;padding:8px 26px 8px 9px;font-size:12px;font-weight:600;border-radius:12px}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.icon-btn svg{width:20px;height:20px}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:16px;font-weight:700;margin-bottom:10px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px -4px}
+.sec h2{font-size:17px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.num{font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.kpi .l{color:var(--muted);font-size:12.5px}
+.kpi .v{font-family:var(--head);font-weight:800;font-size:20px;margin-top:2px;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;font-weight:600;color:var(--muted);font-family:var(--body)}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:16px}
+.hero .l{opacity:.85;font-size:13px}
+.hero .v{font-family:var(--head);font-weight:800;font-size:30px;margin-top:2px;overflow-wrap:anywhere}
+.hero .r{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;opacity:.95;flex-wrap:wrap}
+.row{display:flex;gap:12px;align-items:center;min-width:0}
+.row+.row{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.grow{flex:1;min-width:0}
+.thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--soft);flex:none;display:grid;place-items:center;color:var(--muted);overflow:hidden}
+.thumb svg{width:28px;height:28px}
+.name{font-weight:600;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--accent)}
+.pill.sold{background:var(--bad-bg);color:var(--bad)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.right{text-align:right;flex:none}
+.big{font-family:var(--head);font-weight:700}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar.thin{height:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{width:10px;height:10px;border-radius:3px;display:inline-block}
+.alert{border-radius:12px;padding:10px 12px;font-size:13.5px;background:var(--warn-bg);color:var(--warn);font-weight:500}
+.alert.bad{background:var(--bad-bg);color:var(--bad)}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:10px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.expense-entry{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:10px}.expense-entry strong{display:block;font-size:14px}.expense-entry small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.expense-entry .expense-entry-total{text-align:right;white-space:nowrap}.expense-entry[aria-pressed="true"]{border:2px solid var(--accent);padding:12px 13px;background:var(--soft)}.expense-section-title{margin:12px 2px 2px}.expense-preview{padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--muted)}
+.other-expenses-panel{margin-top:12px;border:1.5px solid var(--c-other);background:var(--card)}
+.other-expenses-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.other-expenses-head h2{font-size:16px;font-weight:750;margin:0 0 3px}
+.other-expenses-head .other-total{font-size:19px;font-weight:800;white-space:nowrap}
+.other-expenses-toggle{min-height:38px;padding:8px 12px}
+.animal-cost-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;box-shadow:var(--shadow)}
+.animal-cost-toggle strong{display:block;font-size:15px}
+.animal-cost-toggle small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.animal-cost-toggle .toggle-action{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap}
+.animal-cost-toggle svg{width:18px;height:18px;transition:transform .15s ease}
+.animal-cost-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.ration-item{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ration-item:last-of-type{border-bottom:0}
+.ration-item-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.ration-item-top .name{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.ration-item-top .small{font-size:11px;white-space:nowrap}
+.ration-item-controls{display:grid;grid-template-columns:minmax(0,1fr) 76px 34px;gap:6px;align-items:center}
+.ration-item-controls input,.ration-item-controls select{min-height:35px;padding:6px 8px;font-size:13px}
+.ration-item-controls .icon-btn{width:34px;height:35px;border-radius:9px;font-size:18px}
+
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--accent);color:var(--accent-ink);min-height:44px}
+.btn.sec2{background:var(--soft);color:var(--accent)}
+.btn.danger{background:var(--bad-bg);color:var(--bad)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:14px 18px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:20}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11.5px;font-weight:600;color:var(--muted);border-radius:10px}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current="page"]{color:var(--accent)}
+@media(max-width:420px){.tabs button{font-size:10px;padding:5px 0}.tabs button svg{width:21px;height:21px}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-radius:20px 20px 0 0;max-height:90%;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.sh-head h2{font-size:19px;font-weight:800}
+.sh-body{overflow:auto;padding:4px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.sh-foot{display:flex;gap:10px;padding:8px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.sh-foot .btn{flex:1}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:500}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:44px;width:100%;min-width:0}
+input[type=file]{padding:9px}
+.prev{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}
+.kv div:nth-child(odd){color:var(--muted)}
+.kv div:nth-child(even){text-align:right;font-weight:600}
+.kv .tot{font-weight:800;font-family:var(--head)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;max-width:90%}
+.empty{text-align:center;color:var(--muted);padding:26px 12px}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) 88px 40px;gap:8px;align-items:center}.rate select{padding:9px 6px;font-size:13px;min-height:42px}.rate .icon-btn{width:40px;height:40px;border-radius:10px;font-size:20px;color:var(--bad)}
+.photo-big{width:100%;border-radius:14px;max-height:340px;object-fit:cover}
+ .edit-record{padding:7px 10px;min-height:34px;font-size:12px;margin-top:6px}
+ .profile-animal{padding:0;overflow:hidden}
+ .profile-animal>summary{list-style:none;cursor:pointer;padding:14px;display:flex;align-items:center;gap:12px;min-width:0}
+ .profile-animal>summary::-webkit-details-marker{display:none}
+ .profile-animal>summary:after{content:'⌄';font-size:19px;color:var(--muted);margin-left:2px;transition:transform .15s ease}
+ .profile-animal[open]>summary:after{transform:rotate(180deg)}
+ .profile-animal-body{padding:0 14px 14px}
+ .profile-animal .bar{margin-top:2px}
+ .profile-chart-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.donut-chart{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;flex:none}.donut-center{width:88px;height:88px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5px}.donut-center strong{font-family:var(--head);font-size:15px;line-height:1.15}.donut-center span{font-size:11px;color:var(--muted)}.profile-legend{display:flex;flex-direction:column;gap:7px;min-width:150px;flex:1}.profile-legend .item{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}.profile-legend .key{display:flex;align-items:center;gap:7px;min-width:0}.profile-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}.profile-line{margin-top:12px}.profile-line-head{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:5px}
+@media (prefers-reduced-motion:no-preference){#sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:0}}}
+</style>
+
+<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
+<main id="view"><div class="empty">Юкланмоқда…</div></main>
+<button class="btn fab" id="fab" hidden></button>
+<nav class="tabs" id="tabs"></nav>
+<div id="scrim" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" hidden></section>
+<div id="toast" hidden></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Telegram Mini App API adapter: replaces device-local storage with the shared server database. */
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch (_) {}
+  }
+  let me = null;
+  let sessionToken = null;
+  let sessionPromise = null;
+  const initData = () => (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || '';
+  async function exchangeTelegramSession() {
+    if (sessionPromise) return sessionPromise;
+    sessionPromise = (async () => {
+      const data = initData();
+      if (!data) throw new Error('Telegram ичидаги бот орқали очинг.');
+      const response = await fetch('/api/session', {
+        method: 'POST',
+        headers: { 'X-Telegram-Init-Data': data },
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      let payload = null;
+      try { payload = await response.json(); } catch (_) {}
+      if (!response.ok) throw new Error((payload && payload.error) || `HTTP ${response.status}`);
+      if (!payload || !payload.sessionToken || !payload.user) throw new Error('Сервер сессия очмади. Қайта киринг.');
+      sessionToken = payload.sessionToken;
+      me = payload.user;
+      return payload;
+    })();
+    try { return await sessionPromise; }
+    finally { sessionPromise = null; }
+  }
+  async function api(path, options = {}, retried = false) {
+    if (!sessionToken && path !== '/api/session') await exchangeTelegramSession();
+    if (path === '/api/session') throw new Error('Use Telegram session exchange.');
+    const headers = { Authorization: `Bearer ${sessionToken}`, ...(options.headers || {}) };
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+    let payload = null;
+    try { payload = await response.json(); } catch (_) {}
+    if (response.status === 401 && !retried) {
+      sessionToken = null;
+      await exchangeTelegramSession();
+      return api(path, options, true);
+    }
+    if (!response.ok) throw new Error((payload && payload.error) || `HTTP ${response.status}`);
+    return payload;
+  }
+  const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
+  function subscribe(load, makeSnapshot, onNext, onError) {
+    let stopped = false, busy = false, previous = null;
+    const refresh = async () => {
+      if (stopped || busy || document.visibilityState === 'hidden') return;
+      busy = true;
+      try {
+        const value = await load();
+        const signature = JSON.stringify(value);
+        if (signature !== previous) {
+          previous = signature;
+          if (!stopped) onNext(makeSnapshot(value));
+        }
+      } catch (error) {
+        if (!stopped && typeof onError === 'function') onError(error);
+      } finally { busy = false; }
+    };
+    refresh();
+    const timer = setInterval(refresh, 4000);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }
+  const db = {
+    collection(name) {
+      return {
+        onSnapshot(callback, onError) {
+          return subscribe(
+            () => api(`/api/records/${encodeURIComponent(name)}`),
+            records => ({ docs: records.map(record => ({ id: record.id, data: () => clone(Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'id'))) })) }),
+            callback, onError
+          );
+        },
+        async add(body) {
+          return api(`/api/records/${encodeURIComponent(name)}`, { method: 'POST', body: JSON.stringify(body) });
+        }
+      };
+    },
+    doc(path) {
+      const [collection, id] = path.split('/');
+      if (collection === 'settings' && id === 'main') {
+        return {
+          onSnapshot(callback, onError) {
+            return subscribe(
+              () => api('/api/settings'),
+              result => ({ exists: !!result.exists, data: () => clone(result.data || {}) }),
+              callback, onError
+            );
+          },
+          set(body) { return api('/api/settings', { method: 'PUT', body: JSON.stringify(body) }); },
+          update(body) { return api('/api/settings', { method: 'PUT', body: JSON.stringify(body) }); },
+          delete() { return api('/api/settings', { method: 'PUT', body: JSON.stringify({}) }); }
+        };
+      }
+      return {
+        set(body) { return api(`/api/records/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }); },
+        update(body) { return api(`/api/records/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }); },
+        delete() { return api(`/api/records/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
+      };
+    }
+  };
+  const assets = {
+    async upload(blob) {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Расмни ўқиб бўлмади'));
+        reader.readAsDataURL(blob);
+      });
+      return { id: data };
+    }
+  };
+  const downloads = {
+    async save({ filename, data }) {
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a'); link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+  };
+  window.MoyFermaApi = {
+    get me() { return me; },
+    async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); }
+  };
+  // The app already calls C.use('db'|'assets'|'downloads'); keep that interface unchanged.
+  window.claude = {
+    async use(name) {
+      if (name === 'db') {
+        await exchangeTelegramSession();
+        return db;
+      }
+      if (name === 'assets') return assets;
+      if (name === 'downloads') return downloads;
+      return null;
+    }
+  };
+})();
+</script>
+<script>
+/*CALC*/
+const DEFAULT_FEEDS=["Беда пичани","Буғдой сомони","Маккажўхори силоси","Омухта ем","Кунжара","Арпа (дон)","Маккажўхори (дон)","Шелуха (чигит)","Туз","Премикс (минерал қўшимча)"];
+const di=s=>{const[y,m,d]=String(s).split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)};
+const sumBy=(arr,f)=>arr.reduce((s,x)=>s+(+f(x)||0),0);
+const isAssetExpense=r=>!!r&&(r.kind==='asset'||r.asset===true);
+const lineSum=r=>isAssetExpense(r)?((+r.baseAmount||0)+(+r.extraAmount||0)||(+r.totalCost||0)||((+r.qty||0)*(+r.price||0))):((+r.qty||0)*(+r.price||0));
+const addMonthsISO=(s,n)=>{
+  if(!s)return '';
+  const [y,m,d]=String(s).split('-').map(Number);
+  if(!y||!m||!d)return '';
+  const first=new Date(Date.UTC(y,m-1+n,1));
+  const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(d,lastDay))).toISOString().slice(0,10);
+};
+function compute(S,today){
+  const settings=S.settings||{};
+  const A=S.animals.filter(a=>a.buyDate).map(a=>{
+    const st=di(a.buyDate), sold=!!a.sellDate;
+    const end=sold?Math.min(di(a.sellDate),today+1):today+1;
+    return {...a,st,sold,days:Math.max(0,end-st)};
+  }).sort((x,y)=>x.st-y.st||String(x.name).localeCompare(String(y.name)));
+  const headDays=sumBy(A,a=>a.days);
+  const active=A.filter(a=>a.st<=today&&(!a.sellDate||di(a.sellDate)>today));
+  const headsNow=active.length;
+  const removed=new Set(settings.removedFeeds||[]);
+  const types=[...new Set([...DEFAULT_FEEDS,...(settings.customFeeds||[]),...S.feeds.map(f=>f.type).filter(Boolean)])].filter(t=>!removed.has(t));
+  const F={};
+  types.forEach(t=>F[t]={type:t,unit:(settings.units||{})[t]||'кг',kg:0,sumKg:0,sumAll:0,ration:+((settings.ration||{})[t])||0});
+  let missingKg=0;
+  S.feeds.forEach(f=>{const x=F[f.type]; if(!x)return; x.sumAll+=+f.sum||0; if(+f.kg>0){x.kg+=+f.kg;x.sumKg+=+f.sum||0}else missingKg++;});
+  const rationFor=(animal,type)=>{
+    const own=settings.rationByAnimal&&settings.rationByAnimal[animal.id];
+    return own&&own[type]!==undefined?Math.max(0,+own[type]||0):Math.max(0,+((settings.ration||{})[type])||0);
+  };
+  const feedList=Object.values(F);
+  feedList.forEach(x=>{
+    x.price=x.kg>0?x.sumKg/x.kg:0;
+    x.perHead=x.ration*x.price;
+    x.used=sumBy(A,a=>a.days*rationFor(a,x.type));
+    x.left=x.kg-x.used;
+    x.leftVal=Math.max(0,x.left)*x.price;
+    x.usedVal=x.used*x.price;
+    x.perDay=sumBy(active,a=>rationFor(a,x.type));
+    x.daysLeft=x.perDay>0?Math.max(0,x.left)/x.perDay:null;
+  });
+  const dailyFor=a=>sumBy(feedList,x=>rationFor(a,x.type)*x.price);
+  const daily=sumBy(feedList,x=>x.ration*x.price);
+  const ordinaryExpenses=S.expenses.filter(e=>!isAssetExpense(e));
+  const assetExpenses=S.expenses.filter(isAssetExpense);
+  const expT=sumBy(ordinaryExpenses,lineSum);
+  const trShared=sumBy(S.treatments.filter(r=>!r.animalId),lineSum);
+  const vtShared=sumBy(S.vitamins.filter(r=>!r.animalId),lineSum);
+  const alloc=(x,a)=>headDays>0?x*a.days/headDays:(A.length?x/A.length:0);
+  const activeOnDate=date=>{
+    if(!date)return [];
+    const day=di(date);
+    return A.filter(x=>x.st<=day&&(!x.sellDate||di(x.sellDate)>day));
+  };
+  // Long-use purchases are amortized monthly from their use-start date, not expensed in full on purchase.
+  // Each monthly installment is split equally among animals present at the beginning of that installment.
+  const assetAlloc=Object.create(null);
+  let assetUnallocated=0,assetMonthlyTotal=0;
+  const assetDetails=assetExpenses.map(e=>{
+    const total=lineSum(e),months=Math.max(1,Math.min(1200,Math.round(+e.usefulMonths||120)));
+    const start=e.useStartDate||e.date||e.purchaseDate||'';
+    const end=e.useEndDate||addMonthsISO(start,months);
+    const monthly=total/months;
+    let accruedMonths=0,accruedTotal=0,unallocated=0,currentPeriodStart='';
+    if(start){
+      for(let i=0;i<months;i++){
+        const periodStart=addMonthsISO(start,i);
+        if(!periodStart||di(periodStart)>today)break;
+        accruedMonths++;
+        accruedTotal+=monthly;
+        const present=activeOnDate(periodStart);
+        if(present.length){
+          const perHead=monthly/present.length;
+          present.forEach(a=>{assetAlloc[a.id]=(assetAlloc[a.id]||0)+perHead});
+        }else{unallocated+=monthly;assetUnallocated+=monthly;}
+        currentPeriodStart=periodStart;
+      }
+    }
+    const inUse=!!start&&di(start)<=today&&today<di(end||addMonthsISO(start,months));
+    const currentHeads=currentPeriodStart?activeOnDate(currentPeriodStart):[];
+    const perHeadMonthly=inUse&&currentHeads.length?monthly/currentHeads.length:0;
+    if(inUse)assetMonthlyTotal+=monthly;
+    return {id:e.id,name:e.name,total,baseAmount:+e.baseAmount||total-(+e.extraAmount||0),extraName:e.extraName||'',extraAmount:+e.extraAmount||0,qty:+e.qty||1,purchaseDate:e.purchaseDate||e.date||'',useStartDate:start,useEndDate:end,usefulMonths:months,monthly,accruedMonths,accruedTotal,unallocated,currentPeriodStart,currentHeads:currentHeads.length,perHeadMonthly,inUse};
+  });
+  const otherFor=a=>sumBy(ordinaryExpenses,e=>{
+    if(!e.date)return alloc(lineSum(e),a); // retain the legacy split for older records without a date
+    const present=activeOnDate(e.date);
+    return present.some(x=>x.id===a.id)?lineSum(e)/present.length:0;
+  })+(assetAlloc[a.id]||0);
+  const ordinaryUnallocated=sumBy(ordinaryExpenses,e=>e.date&&activeOnDate(e.date).length===0?lineSum(e):0);
+  const otherUnallocated=ordinaryUnallocated+assetUnallocated;
+  const rows=A.map(a=>{
+    const feed=a.days*dailyFor(a), other=otherFor(a);
+    const treat=sumBy(S.treatments.filter(r=>r.animalId===a.id),lineSum)+alloc(trShared,a);
+    const vit=sumBy(S.vitamins.filter(r=>r.animalId===a.id),lineSum)+alloc(vtShared,a);
+    const buy=+a.buyPrice||0;
+    const total=buy+feed+other+treat+vit;
+    const profit=a.sold?(+a.sellPrice||0)-total:null;
+    return {...a,buy,feed,other,treat,vit,total,perDay:a.days>0?total/a.days:0,dailyFeed:dailyFor(a),profit};
+  });
+  const T={buy:sumBy(rows,r=>r.buy),feed:sumBy(rows,r=>r.feed),other:sumBy(rows,r=>r.other),treat:sumBy(rows,r=>r.treat),vit:sumBy(rows,r=>r.vit),total:sumBy(rows,r=>r.total),
+    sales:sumBy(rows.filter(r=>r.sold),r=>+r.sellPrice||0),profit:sumBy(rows.filter(r=>r.sold),r=>r.profit)};
+  const lost=sumBy(S.treatments.filter(r=>r.animalId&&!A.some(a=>a.id===r.animalId)),lineSum)+sumBy(S.vitamins.filter(r=>r.animalId&&!A.some(a=>a.id===r.animalId)),lineSum);
+  const dailyNow=sumBy(active,a=>dailyFor(a));
+  return {rows,T,headDays,headsNow,feedList,daily,missingKg,stockVal:sumBy(feedList,x=>x.leftVal),otherUnallocated,assetDetails,assetMonthlyTotal,
+    nBought:A.length,nSold:A.filter(a=>a.sold).length,dailyNow,expT,trTotal:sumBy(S.treatments,lineSum),vtTotal:sumBy(S.vitamins,lineSum),lost,rationFor};
+}
+/*ENDCALC*/
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/ | /g,' ');
+const fmt1=n=>(Math.round((n||0)*10)/10).toLocaleString('ru-RU').replace(/ | /g,' ');
+const fmt2=n=>(Number(n||0)).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ | /g,' ');
+const num=v=>{const x=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
+const fdate=s=>s?String(s).split('-').reverse().join('.'):'';
+const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
+const todayIdx=()=>di(todayStr());
+
+const APP_VERSION='6.3';
+const S={animals:[],feeds:[],expenses:[],treatments:[],vitamins:[],settings:{ration:{},rationByAnimal:{},units:{},removedFeeds:[],plan:12,customFeeds:[]}};
+const ui={tab:'dash',feedSub:'stock',rationAnimalId:'all',costSub:'treat',animalCostsOpen:false,loaded:{},err:null,lang:(()=>{try{return localStorage.getItem('moy-ferma-lang')||'uz'}catch(e){return 'uz'}})()};
+$('#languageSelect').value=ui.lang;
+let db=null,assets=null,dl=null,C=null;
+const COL={animals:'animals',feeds:'feeds',expenses:'expenses',treatments:'treatments',vitamins:'vitamins'};
+
+const ICON={
+ dash:'<path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ livestock:'<path d="M2.5 7 1.5 4.5 4.8 6 6.8 5.2 8.8 6 12 4.7 11.2 7"/><path d="M3.2 7c-.6 3.2-.2 6.8 1.6 8.7 1.7 1.8 4.9 1.8 6.6 0 1.8-1.9 2.2-5.5 1.6-8.7"/><path d="M5.7 10.5h.01M9 10.5h.01M6.7 13.2h1.7"/><path d="M14.2 8c-.8-1.8.8-3.5 2.7-2.9 1.2-1.6 3.8-.9 4 1 1.7.5 2.2 2.6 1 3.8v2.2c0 2.1-1.4 3.6-3.8 3.6s-3.8-1.5-3.8-3.6v-2c-.6-.5-.7-1.3-.1-2.1Z"/><path d="M16.4 10.7h.01M19.2 10.7h.01M17.1 13.1h1.5"/>',
+
+ feed:'<path d="M5 8h14l-1 12H6z"/><path d="M8 8l1-4h6l1 4"/>',
+ cost:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.6-2.5 1.9-2.5.8-2.5 1.8 1 1.7 2.5 1.7 2.5-.7 2.5-1.7"/>',
+ profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'
+};
+const svg=(p,sz)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${sz?`width="${sz}" height="${sz}"`:''}>${p}</svg>`;
+const TABS=[['dash','Статистика','dash'],['animals','Мол ва Қўй','livestock'],['feed','Омбор','feed'],['ration','Рацион','feed'],['cost','Харажат','cost'],['other','Бошқа харажатлар','cost']];
+const RU_TEXT={
+ 'Мой Ферма':'Моя ферма','Тил':'Язык','Созламалар':'Настройки','Статистика':'Статистика','Мол ва Қўй':'Животные','Ем':'Корм','Харажат':'Расходы','Омбор':'Склад','Бошқа харажатлар':'Прочие расходы','Ем харидлари':'Закупки корма','Харажат санаси':'Дата расхода','Суммаси (сўм)':'Сумма (сум)','Харажат номи':'Название расхода','Олинган буюм':'Купленный предмет','Буюм номи':'Название предмета','Миқдори (дона)':'Количество (шт.)','Харид суммаси (жами, сўм)':'Сумма покупки (итого, сум)','Олинган сана':'Дата покупки','Ишлатиш бошланадиган сана':'Дата начала использования','Ишлатиш муддати (ой)':'Срок использования (месяцы)','Қўшимча харажат (ихтиёрий)':'Дополнительные расходы (необязательно)','Қўшимча харажат номи':'Название дополнительных расходов','Қўшимча харажат суммаси (сўм)':'Сумма дополнительных расходов (сум)','Оддий харажат':'Обычный расход','Олинган буюм':'Купленный предмет','Ишлатиш:':'Использование:','Ишлатиш тугайди:':'Использование до:',
+ 'Ҳисоб санаси:':'Дата отчёта:','Маълумотлар умумий серверда сақланади ва барча фойдаланувчиларга кўринади.':'Данные сохраняются в браузере этого устройства.',
+ 'Бу дастурни Telegram ичидаги «Мой Ферма» боти орқали очинг. Хавфсиз кириш учун Telegram маълумоти текширилади.':'Откройте приложение через бота «Мой Ферма» внутри Telegram. Данные Telegram проверяются для безопасного входа.',
+ 'Юкланмоқда…':'Загрузка…','Уланиш секин. Интернетни текширинг.':'Соединение медленное. Проверьте интернет.',
+ 'Жами таннарх':'Общая себестоимость','1 бошга ўртача:':'В среднем на 1 голову:','Кунига ем:':'Корма в день:',
+ 'Олинган моллар':'Куплено животных','Ҳозир фермада':'Сейчас на ферме','Харид нархи':'Цена покупки','Ем харажати':'Расходы на корм',
+ 'Даволаш':'Лечение','Витамин':'Витамины','Бошқа харажатлар':'Прочие расходы','Омбордаги ем қиймати':'Стоимость корма на складе',
+ 'Сотилган':'Продано','Фойда':'Прибыль','Ҳар бир молнинг алоҳида таннархи':'Себестоимость каждого животного',
+ 'Ҳали мол киритилмаган.':'Животные ещё не добавлены.','«Мол ва Қўй» бўлимида «+ Мол олиш» ни босинг.':'В разделе «Животные» нажмите «+ Купить животное».',
+ 'Ем омбори':'Склад кормов','Ем харид қилинмаган.':'Корм ещё не закупался.','Етарли':'Достаточно','Етишмайди':'Недостаточно',
+ 'миқдор ёзилмаган':'количество не указано','7 кундан кам':'Менее 7 дней','Мол ва Қўй':'Животные','Ҳозир фермада':'Сейчас на ферме',
+ 'Омбор':'Склад','Харидлар':'Закупки','Рацион':'Рацион','Ҳамма моллар':'Все животные','Ҳар бир мол учун':'Для каждого животного','Рацион ким учун?':'Для кого рацион?','Ҳамма моллар учун кунлик рацион':'Дневной рацион для всех животных','Танланган мол учун кунлик рацион':'Дневной рацион выбранного животного','Танланган молга кунлик харажат':'Расход корма на выбранное животное','Умумий ёки ҳар бир мол учун алоҳида кунлик ем меъёри':'Общая или индивидуальная дневная норма корма','Бу меъёр умумий рацион сифатида барча молларга қўлланади.':'Эта норма применяется ко всем животным.','Бу мол учун алоҳида миқдор киритилса, умумий рацион ўрнига шу миқдор ҳисобланади. Киритилмаган ем турлари умумий рациондан олинади.':'Если для животного указано отдельное количество, оно заменяет общую норму. Для остальных кормов используется общий рацион.','Умумийдан олинади':'Из общего рациона','Аввал «Мол ва Қўй» бўлимида мол киритинг.':'Сначала добавьте животное в разделе «Животные».','Бир бошга кунлик харажат':'Расход на одну голову в день','Умумий рацион':'Общий рацион','Молни танланг':'Выберите животное','Умумий рациондан фойдаланиш':'Использовать общий рацион','Бу мол учун алоҳида рацион белгиланмаган. Умумий рацион қўлланади.':'Для этого животного отдельный рацион не задан. Используется общий рацион.','Рацион турини танланг':'Выберите режим рациона','Ем харид':'Закупка корма','Ем харид қилиш':'Закупить корм',
+ 'Ем харидини таҳрирлаш':'Редактировать закупку корма','Қўшиш':'Добавить','Янги ем тури':'Новый вид корма','Ўлчов бирлиги':'Единица измерения',
+ '1 бошга кунига (кг)':'На 1 голову в день (кг)','1 бошга кунлик харажат':'Расход корма на голову в день','Кунлик сарф (ҳозир)':'Расход за день (сейчас)',
+ 'Қолдиқ қиймати':'Стоимость остатка','Кирим':'Приход','чиқим':'расход','кунига':'в день',' кун':' дн.',
+ 'Мол олиш':'Купить животное','Молни таҳрирлаш':'Редактировать животное','Мол бирка рақами / номи':'Номер бирки / имя животного',
+ 'Сотиб олинган сана':'Дата покупки','Харид нархи (сўм)':'Цена покупки (сум)','Сақлаш':'Сохранить','Сотиш':'Продать',
+ 'Сотилган сана':'Дата продажи','Сотилган нарх (сўм)':'Цена продажи (сум)','Сотилди':'Продано','Сотишни бекор қилиш':'Отменить продажу',
+ 'Дори / муолажа':'Лекарство / процедура','Витамин номи':'Название витамина','Харажат номи':'Название расхода','Сони':'Количество','Нархи (сўм)':'Цена (сум)',
+ 'Сана':'Дата','Изоҳ (ихтиёрий)':'Комментарий (необязательно)','Касаллик / сабаб (ихтиёрий)':'Болезнь / причина (необязательно)',
+ 'Қайси молга':'Для какого животного','Ҳамма молларга (кунига қараб бўлинади)':'Для всех животных (распределяется по дням)',
+ 'Янги: ':'Новая запись: ','Бошқа харажат':'Прочий расход','Янги ем тури':'Новый вид корма','Ем турини ўчириш':'Удалить вид корма',
+ 'Рациондан ўчириш':'Удалить из рациона','Ўчириш':'Удалить','Ўчиришни тасдиқланг':'Подтвердите удаление','Ўчирилди':'Удалено','Ўчириб бўлмади':'Не удалось удалить',
+ 'Сақланмоқда…':'Сохранение…','Сақланди':'Сохранено','Сақлаб бўлмади':'Не удалось сохранить','Қайта уриниб кўринг.':'Попробуйте ещё раз.',
+ 'Маълумотларни сақлаб олиш (JSON нусха)':'Скачать резервную копию (JSON)','Мўлжалланган моллар сони (бош)':'Плановое количество животных (голов)',
+ 'Бу сон дашбордда «олинган / мўлжал» кўрсаткичи учун.':'Это число используется для показателя «куплено / план».',
+ 'Профил':'Профиль','Тарих логлари':'История действий','Профилга қайтиш':'Вернуться в профиль','Тарих юкланмоқда…':'Загрузка истории…','Ҳисоботлар ва умумий статистика':'Отчёты и общая статистика','Эски версия маълумотларини кўчириш (JSON нусха)':'Перенести данные из старой версии (JSON-копия)','Эски нусхадаги маълумотлар ҳозирги ферма маълумотларини алмаштиради. Давом этасизми?':'Данные из старой копии заменят текущие данные фермы. Продолжить?','Эски версия маълумотлари кўчирилди':'Данные старой версии перенесены','JSON нусхани ўқиб бўлмади':'Не удалось прочитать JSON-копию','Синов маълумоти':'Тестовые данные','Умумий статистика':'Общая статистика',
+ 'Умумий харажатлар таркиби':'Структура общих расходов','Харажатлар тақсимоти':'Распределение расходов','Жами харажат':'Общие расходы',
+ 'Жами сотув':'Общая выручка','Соф фойда':'Чистая прибыль','Ўртача таннарх':'Средняя себестоимость',
+ 'Мол ва Қўй сони':'Количество животных','Ҳар бир мол бўйича ҳисобот':'Отчёт по каждому животному','Бир бошга таннарх':'Себестоимость на голову',
+ '1 кунлик таннарх':'Себестоимость за 1 день','Харид':'Покупка','Ем':'Корм','Даволаш':'Лечение','Витамин':'Витамины','Бошқа':'Прочее',
+ 'Даволаш, витамин ва бошқа харажатлар':'Лечение, витамины и прочие расходы','Жами':'Итого','Ёзув йўқ.':'Записей нет.',
+ 'Мол танланса — харажат шу молнинг таннархига ёзилади.':'При выборе животного расход включается в его себестоимость.',
+ '«Ҳамма молларга» — фермада турган кунига қараб тақсимланади.':'«Для всех животных» — распределяется пропорционально дням на ферме.',
+ 'Ем хариди омборга кирим бўлади.':'Закупка корма добавляется на склад.','Миқдорни киритинг':'Введите количество',
+ 'Миқдор ёзилмаса, ем нархи ва қолдиқ ҳисобланмайди.':'Без количества цена и остаток корма не рассчитываются.',
+ 'Бу ем бўйича харид тарихи бор. Аввал «Харидлар» бўлимидан шу ем харидларини ўчиринг.':'По этому корму есть история закупок. Сначала удалите эти закупки в разделе «Закупки».',
+ 'Бу ем бўйича харид тарихи бор. Ҳисоб бузилмаслиги учун ўлчов бирлигини ўзгартириб бўлмайди.':'По этому корму есть история закупок. Единицу измерения нельзя менять, чтобы не нарушить расчёты.',
+ 'Ўлчов бирлиги сақланди':'Единица измерения сохранена','Рацион киритилмаган — ем харажати 0. «Рацион» бўлимида кунлик миқдорни киритинг':'Рацион не заполнен — расходы на корм равны 0. Укажите дневное количество в разделе «Рацион».',
+ 'Дастур тили':'Язык приложения','Ўзбекча':'Узбекский','Русский':'Русский','Таҳрирлаш':'Редактировать',
+ 'Фермада':'На ферме','Сотилган нарх':'Цена продажи','Харид нархи':'Цена покупки','Бошқа харажатлар улуши':'Доля прочих расходов',
+ 'Вазн':'Вес','Вазн қўшиш':'Добавить вес','Вазн тарихи':'История веса','Бошланғич вазн (кг)':'Начальный вес (кг)',
+ 'Ҳозирги вазн (кг)':'Текущий вес (кг)','Вазн санаси':'Дата взвешивания','Кг':'Кг','Изоҳ':'Комментарий',
+ 'Таннарх таркиби':'Состав себестоимости','Жами моллар':'Всего животных','Фермадаги моллар':'Животные на ферме','Сотилган моллар':'Проданные животные',
+ 'Ҳозир фермада':'Сейчас на ферме','Харид қилинган':'Куплено','Сотилган':'Продано','Ўртача 1 бошга':'В среднем на 1 голову',
+ 'Статистика маълумотлари':'Данные статистики','Ҳисобот даври':'Отчётный период','Ҳаммаси':'Всего',
+ 'Мол олиш':'Купить животное','+ Мол олиш':'+ Купить животное','Мол сотиш: ':'Продажа животного: ','Сотувни ўзгартириш':'Изменить продажу',
+ 'Охирги вазн':'Последний вес','Ўсиш':'Прирост','Ўртача ўсиш:':'Средний прирост:','Вазн назорати':'Контроль веса','Вазн киритиш: ':'Ввод веса: ',
+ 'Ўлчанган сана':'Дата взвешивания','Тирик вазн (кг)':'Живой вес (кг)','Вазн тарихи мол карточкасида сақланади. Ўсиш биринчи ва охирги ўлчов бўйича ҳисобланади.':'История взвешиваний хранится в карточке животного. Прирост рассчитывается по первому и последнему измерению.',
+ 'Сана ва вазнни тўғри киритинг':'Укажите корректные дату и вес','Вазн санаси харид санасидан олдин бўлмасин':'Дата взвешивания не может быть раньше даты покупки',
+ 'Сотилган кундан бошлаб бу мол таннарх ва ем ҳисобидан чиқарилади.':'Начиная с даты продажи, животное исключается из расчёта себестоимости и корма.',
+ 'Сотилган сана олинган санадан олдин бўла олмайди':'Дата продажи не может быть раньше даты покупки',
+ 'Харид омборга кирим бўлади.':'Закупка добавляется на склад.','Миқдор (<':'Количество (','Жами сумма (сўм)':'Общая сумма (сум)',
+ 'Сана ва суммани тўлдиринг':'Заполните дату и сумму','Сана ва нархни тўлдиринг':'Заполните дату и цену',
+ 'Ном, сана ва нархни тўлдиринг':'Заполните название, дату и цену','Сана, ном, сони ва нархни тўлдиринг':'Заполните дату, название, количество и цену',
+ 'Номини ёзинг':'Введите название','Бундай ем тури бор':'Такой вид корма уже есть','Бундай бирка бор — бошқа ном беринг':'Такая бирка уже существует — укажите другое имя',
+ 'Масалан:':'Например:','Ном, сана ва нархни тўлдиринг':'Заполните название, дату и цену','Расм':'Фото',
+ 'Расм қўшиш фақат ҳужжат эгаси ёки муҳаррир учун.':'Добавлять фото может только владелец документа или редактор.',
+ 'Расмни ўқиб бўлмади':'Не удалось прочитать фото','Жой тўлган':'Недостаточно места','Браузерда сақлаш чекланган:':'Сохранение в браузере ограничено:',
+ 'Мол ва Қўй бўлимида «+ Мол олиш» ни босиб биринчи молни киритинг.':'В разделе «Животные» нажмите «+ Купить животное», чтобы добавить первое животное.',
+ 'Омбор бўш. «Харидлар» бўлимида ем харид қилинг — у омборга кирим бўлади.':'Склад пуст. Закупите корм в разделе «Закупки» — он будет добавлен на склад.',
+ 'Чиқим = 1 бошга кунлик рацион миқдори × барча молларнинг фермада бўлган кунлари. Сотилган мол сотилган кундан кейин ем емайди.':'Расход = дневная норма на голову × количество дней содержания всех животных. После даты продажи корм не списывается.',
+ 'Мол танланса — харажат шу молнинг таннархига ёзилади.':'Если выбрано животное, расход включается в его себестоимость.',
+ 'Мол танланса — харажат шу молнинг таннархига ёзилади. «Ҳамма молларга» — фермада турган кунига қараб тақсимланади.':'Если выбрано животное, расход включается в его себестоимость. «Для всех животных» — распределяется пропорционально дням содержания.',
+ 'Бошланғич тирик вазн (кг)':'Начальный живой вес (кг)','Омбордаги ем қиймати':'Стоимость корма на складе',
+ 'жами таннарх, сўм':'общая себестоимость, сум','таннарх, сўм':'себестоимость, сум','таннарх':'себестоимость','бошга ўртача:':'в среднем на голову:',
+ 'бош фермада ·':'голов на ферме ·','бош)':'голов)','дан ·':'с ·','олинган':'куплено','камомад':'недостача','етишмайди:':'не хватает:',
+ 'та ем харидида миқдор ёзилмаган — нарх ва қолдиқ тўлиқ ҳисобланмайди':'закупок корма без указанного количества — цена и остаток рассчитаны не полностью',
+ 'Ўчирилган молга ёзилган даволаш/витамин:':'Лечение/витамины, записанные на удалённое животное:','сўм таннархга кирмайди':'сум не включены в себестоимость',
+ 'Мол ва Қўй сони':'Количество животных','Мол ва Қўй':'Животные','Ҳали мол йўқ.':'Животных пока нет.','Сотилган нарх':'Цена продажи',
+ 'Харид қилинган':'Куплено','Фермада':'На ферме','Сотилган':'Продано','Нархи (сўм)':'Цена (сум)',
+ 'Беда пичани':'Сено люцерны','Буғдой сомони':'Пшеничная солома','Маккажўхори силоси':'Кукурузный силос','Омухта ем':'Комбикорм','Кунжара':'Жмых','Арпа (дон)':'Ячмень (зерно)','Маккажўхори (дон)':'Кукуруза (зерно)','Шелуха (чигит)':'Шелуха (хлопковая)','Туз':'Соль','Премикс (минерал қўшимча)':'Премикс (минеральная добавка)'
+};
+function translateTextNode(node){
+  if(ui.lang!=='ru'||!node.nodeValue)return;
+  let value=node.nodeValue;
+  const entries=Object.entries(RU_TEXT).sort((a,b)=>b[0].length-a[0].length);
+  for(const [from,to] of entries)value=value.split(from).join(to);
+  node.nodeValue=value;
+}
+function applyLanguage(root=document.body){
+  if(!root)return;
+  if(ui.lang==='ru'){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    let node;while((node=walker.nextNode())){if(!node.parentElement?.closest('script,style,.name,[data-user-text],#languageSelect'))translateTextNode(node)}
+    root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(a=>{const v=el.getAttribute(a);if(v){let x=v;for(const [from,to] of Object.entries(RU_TEXT).sort((a,b)=>b[0].length-a[0].length))x=x.split(from).join(to);el.setAttribute(a,x)}}));
+  }
+  const gear=document.getElementById('gear');if(gear){gear.setAttribute('aria-label',ui.lang==='ru'?'Настройки':'Созламалар');gear.title=ui.lang==='ru'?'Настройки':'Созламалар'}
+  const ls=document.getElementById('languageSelect');if(ls){ls.setAttribute('aria-label',ui.lang==='ru'?'Язык':'Тил');if(ls.value!==ui.lang)ls.value=ui.lang;}
+}
+
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;applyLanguage(el);clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+function photoUrl(id){return id?(String(id).startsWith('data:')?id:'/_blob/'+id):''}
+function thumbHtml(a,cls=''){return a.photo?`<img class="thumb ${cls}" src="${photoUrl(a.photo)}" alt="${esc(a.name)}" loading="lazy">`:`<div class="thumb ${cls}">${svg(ICON.livestock)}</div>`}
+
+/* ---------- queue writes: one at a time ---------- */
+let wq=Promise.resolve();
+const queue=fn=>{const p=wq.then(fn);wq=p.catch(()=>{});return p};
+
+/* ---------- views ---------- */
+function setHead(t,s){$('#title').textContent=t;$('#subtitle').textContent=s||''}
+function render(){
+  if(!db){$('#view').innerHTML='<div class="card empty">Telegram ичидаги «Мой Ферма» боти орқали очинг. Ҳаволани ботга юборинг ва «Мой Ферма» тугмасини босинг.</div>';applyLanguage();return}
+  const all=Object.keys(COL).every(k=>ui.loaded[k])&&ui.loaded.settings;
+  if(!all){$('#view').innerHTML='<div class="empty">Юкланмоқда…'+(ui.slow?'<br><span class="small">Уланиш секин. Интернетни текширинг.</span>':'')+'</div>';applyLanguage();return}
+  const R=compute(S,todayIdx());
+  $('#tabs').innerHTML=TABS.map(([k,l,i])=>{const active=k==='other'?(ui.tab==='cost'&&ui.costSub==='other'):k==='cost'?(ui.tab==='cost'&&ui.costSub!=='other'):ui.tab===k;return `<button data-tab="${k}" ${active?'aria-current="page"':''}>${svg(ICON[i])}<span>${l}</span></button>`}).join('');
+  const profileBtn=$('#profileBtn');if(profileBtn)profileBtn.setAttribute('aria-pressed',String(ui.tab==='profile'));
+  const fab=$('#fab'); fab.hidden=true;
+  const sc=window.scrollY;
+  if(ui.tab==='dash')vDash(R);else if(ui.tab==='animals')vAnimals(R);else if(ui.tab==='feed')vFeed(R);else if(ui.tab==='ration')vRation(R);else if(ui.tab==='cost')vCost(R);else vProfile(R);
+  window.scrollTo(0,sc);applyLanguage();
+}
+function costBar(r,max){
+  const seg=[['buy',r.buy],['feed',r.feed],['treat',r.treat],['vit',r.vit],['other',r.other]];
+  return `<div class="bar" style="width:${max>0?Math.max(4,r.total/max*100):0}%">${seg.map(([k,v])=>`<i style="background:var(--c-${k});width:${r.total>0?v/r.total*100:0}%"></i>`).join('')}</div>`;
+}
+const LEG=`<div class="legend"><span><b style="background:var(--c-buy)"></b>Харид</span><span><b style="background:var(--c-feed)"></b>Ем</span><span><b style="background:var(--c-treat)"></b>Даволаш</span><span><b style="background:var(--c-vit)"></b>Витамин</span><span><b style="background:var(--c-other)"></b>Бошқа харажатлар</span></div>`;
+
+function vDash(R){
+  setHead('Статистика','Ҳисоб санаси: '+fdate(todayStr()));
+  const T=R.T; const max=Math.max(0,...R.rows.map(r=>r.total));
+  let h='';
+  const alerts=[];
+  R.feedList.forEach(x=>{ if((x.kg>0||x.ration>0)&&x.left<0)alerts.push(['bad',`«${esc(x.type)}» етишмайди: ${fmt1(-x.left)} ${esc(x.unit)} камомад`]);
+    else if(x.daysLeft!==null&&x.daysLeft<7&&x.kg>0)alerts.push(['',`«${esc(x.type)}» ${fmt1(x.daysLeft)} кунга етади`]);});
+  if(R.missingKg)alerts.push(['',`${R.missingKg} та ем харидида миқдор ёзилмаган — нарх ва қолдиқ тўлиқ ҳисобланмайди`]);
+   if(R.lost>0)alerts.push(['bad',`Ўчирилган молга ёзилган даволаш/витамин: ${fmt(R.lost)} сўм таннархга кирмайди`]);
+   if(R.otherUnallocated>0)alerts.push(['',`Мол ва Қўй фермада бўлмаган санадаги бошқа харажатлар мол таннархига тақсимланмади: ${fmt(R.otherUnallocated)} сўм`]);
+  if(R.headsNow>0&&R.dailyNow===0)alerts.push(['',`Рацион киритилмаган — ем харажати 0. «Рацион» бўлимида кунлик миқдорни киритинг`]);
+  h+=alerts.map(([c,t])=>`<div class="alert ${c}">${t}</div>`).join('');
+  h+=`<div class="small muted" style="padding:0 3px">Маълумотлар умумий серверда сақланади ва барча фойдаланувчиларга кўринади.</div>`;
+  h+=`<div class="hero"><div class="l">Жами таннарх</div><div class="v num">${fmt(T.total)} <span style="font-size:15px;font-weight:600">сўм</span></div>
+   <div class="r"><span>1 бошга ўртача: <b class="num">${fmt(R.nBought?T.total/R.nBought:0)}</b></span><span>Кунига ем: <b class="num">${fmt(R.dailyNow)}</b></span></div></div>`;
+  h+=`<div class="grid2">
+   <div class="kpi"><div class="l">Олинган моллар</div><div class="v num">${R.nBought} <span class="u">/ ${S.settings.plan||12} бош</span></div></div>
+   <div class="kpi"><div class="l">Ҳозир фермада</div><div class="v num">${R.headsNow} <span class="u">бош</span></div></div>
+   <div class="kpi"><div class="l">Харид нархи</div><div class="v num">${fmt(T.buy)}</div></div>
+   <div class="kpi"><div class="l">Ем харажати</div><div class="v num">${fmt(T.feed)}</div></div>
+   <div class="kpi"><div class="l">Даволаш</div><div class="v num">${fmt(T.treat)}</div></div>
+   <div class="kpi"><div class="l">Витамин</div><div class="v num">${fmt(T.vit)}</div></div>
+   <div class="kpi"><div class="l">Бошқа харажатлар</div><div class="v num">${fmt2(T.other)}</div></div>
+   <div class="kpi"><div class="l">Омбордаги ем қиймати</div><div class="v num">${fmt(R.stockVal)}</div></div>
+   ${R.nSold!==0||R.nBought&&R.nSold?'':''}
+  </div>`;
+  if(R.nSold){h+=`<div class="grid2"><div class="kpi"><div class="l">Сотилган (${R.nSold} бош)</div><div class="v num">${fmt(T.sales)}</div></div><div class="kpi"><div class="l">Фойда</div><div class="v num" style="color:var(--${T.profit>=0?'ok':'bad'})">${fmt(T.profit)}</div></div></div>`}
+  h+=`<button type="button" class="animal-cost-toggle" id="toggleAnimalCosts" aria-expanded="${ui.animalCostsOpen}">
+    <span><strong>Ҳар бир молнинг алоҳида таннархи</strong><small>${R.rows.length} та мол · шахсий таннарх ҳисоботи</small></span>
+    <span class="toggle-action">${ui.animalCostsOpen?'Ёпиш':'Очилиш'} ${svg('<path d="m6 9 6 6 6-6"/>')}</span>
+  </button>`;
+  if(ui.animalCostsOpen){
+    if(!R.rows.length)h+=`<div class="card empty">Ҳали мол киритилмаган.<br>«Мол ва Қўй» бўлимида «+ Мол олиш» ни босинг.</div>`;
+  else h+=R.rows.map(r=>{
+    const ws=[...(r.weights||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const lastWeight=ws[0];
+    return `<div class="card">
+      <div class="row" data-animal="${r.id}" style="cursor:pointer">
+        ${thumbHtml(r)}
+        <div class="grow"><div class="name">${esc(r.name)} <span class="pill ${r.sold?'sold':''}">${r.sold?'Сотилган':'Фермада'}</span></div>
+          <div class="small muted">${r.days} кун${lastWeight?' · охирги вазн '+fmt1(lastWeight.kg)+' кг':''}</div>
+        </div>
+        <div class="right"><div class="big num">${fmt(r.total)}</div><div class="small muted">жами таннарх, сўм</div></div>
+      </div>
+      <div class="kv" style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">
+        <div>Харид нархи</div><div class="num">${fmt(r.buy)} сўм</div>
+        <div>Ем харажати</div><div class="num">${fmt(r.feed)} сўм</div>
+        <div>Даволаш</div><div class="num">${fmt(r.treat)} сўм</div>
+        <div>Витамин</div><div class="num">${fmt(r.vit)} сўм</div>
+        <div>Бошқа харажатлар улуши</div><div class="num">${fmt2(r.other)} сўм</div>
+        <div class="tot">1 кунлик таннарх</div><div class="num tot">${fmt(r.perDay)} сўм</div>
+        ${r.sold?`<div>Сотув нархи</div><div class="num">${fmt(r.sellPrice)} сўм</div><div class="tot">Фойда</div><div class="num tot" style="color:var(--${r.profit>=0?'ok':'bad'})">${fmt(r.profit)} сўм</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  }
+  const fl=R.feedList.filter(x=>x.kg>0||x.ration>0||x.sumAll>0);
+  h+=`<div class="sec"><h2>Ем омбори</h2></div>`;
+  if(!fl.length)h+=`<div class="card empty">Ем харид қилинмаган.</div>`;
+  else h+=`<div class="card">${fl.map(stockRow).join('')}</div>`;
+  $('#view').innerHTML=h;
+}
+function stockRow(x){
+  const pct=x.kg>0?Math.max(0,Math.min(100,x.left/x.kg*100)):0;
+  let pill='<span class="pill">Етарли</span>';
+  if(x.left<0)pill='<span class="pill bad">Етишмайди</span>';
+  else if(x.kg===0&&x.sumAll>0)pill='<span class="pill warn">миқдор ёзилмаган</span>';
+  else if(x.daysLeft!==null&&x.daysLeft<7)pill='<span class="pill warn">7 кундан кам</span>';
+  return `<div class="row" style="align-items:flex-start"><div class="grow"><div class="name">${esc(x.type)} ${pill}</div>
+   <div class="small muted num" style="margin:2px 0 6px">Кирим ${fmt1(x.kg)} ${esc(x.unit)} · чиқим ${fmt1(x.used)} ${esc(x.unit)}${x.perDay?` · кунига ${fmt1(x.perDay)} ${esc(x.unit)}`:''}</div>
+   <div class="bar thin"><i style="background:var(--c-feed);width:${pct}%"></i></div></div>
+   <div class="right"><div class="big num">${fmt1(x.left)} <span class="small muted">${esc(x.unit)}</span></div><div class="small muted num">${x.daysLeft!==null?fmt1(x.daysLeft)+' кун':'—'}</div></div></div>`;
+}
+
+function vAnimals(R){
+  setHead('Мол ва Қўй',`${R.headsNow} бош фермада · ${R.nBought} олинган`);
+  const fab=$('#fab');fab.hidden=false;fab.textContent='+ Мол олиш';fab.onclick=()=>animalForm();
+  if(!R.rows.length){$('#view').innerHTML='<div class="card empty">Ҳали мол йўқ.<br>«+ Мол олиш» ни босиб биринчи молни киритинг.</div>';return}
+  const rows=[...R.rows].sort((a,b)=>(a.sold-b.sold)||b.st-a.st);
+  $('#view').innerHTML=rows.map(r=>`<div class="card"><div class="row" data-animal="${r.id}" style="cursor:pointer">${thumbHtml(r)}<div class="grow">
+   <div class="name">${esc(r.name)}</div><div class="small muted">${fdate(r.buyDate)} дан · ${r.days} кун${(r.weights||[]).length?' · '+fmt1([...r.weights].sort((x,y)=>String(y.date).localeCompare(String(x.date)))[0].kg)+' кг':''}</div>
+   <div style="margin-top:4px"><span class="pill ${r.sold?'sold':''}">${r.sold?'Сотилган '+fdate(r.sellDate):'Фермада'}</span></div></div>
+   <div class="right"><div class="big num">${fmt(r.total)}</div><div class="small muted">таннарх, сўм</div>${r.sold?`<div class="small num" style="color:var(--${r.profit>=0?'ok':'bad'});font-weight:600">${r.profit>=0?'+':''}${fmt(r.profit)}</div>`:`<div class="small muted num">${fmt(r.perDay)} / кун</div>`}</div></div></div>`).join('');
+}
+
+function vFeed(R){
+  setHead('Омбор','Ем қолдиғи ва омбор қиймати');
+  const fab=$('#fab');fab.hidden=true;
+  const fl=R.feedList.filter(x=>x.kg>0||x.ration>0||x.sumAll>0);
+  let h=`<div class="grid2"><div class="kpi"><div class="l">Қолдиқ қиймати</div><div class="v num">${fmt(R.stockVal)}</div></div><div class="kpi"><div class="l">Кунлик сарф (ҳозир)</div><div class="v num">${fmt(R.dailyNow)}</div></div></div>`;
+  h+=fl.length?`<div class="card">${fl.map(stockRow).join('')}</div>`:`<div class="card empty">Омбор бўш. Ем харидлари «Харажат» бўлимидаги «Ем харидлари»га киритилади.</div>`;
+  h+=`<div class="small muted" style="padding:0 4px">Чиқим = 1 бошга кунлик рацион миқдори × барча молларнинг фермада бўлган кунлари. Сотилган мол сотилган кундан кейин ем емайди.</div>`;
+  $('#view').innerHTML=h;
+}
+
+function vRation(R){
+  setHead('Рацион','Умумий ёки ҳар бир мол учун алоҳида кунлик ем меъёри');
+  $('#fab').hidden=true;
+  const animals=R.rows.filter(a=>!a.sold);
+  if(!animals.length){$('#view').innerHTML='<div class="card empty">Аввал «Мол ва Қўй» бўлимида мол киритинг.</div>';return}
+  const selected=ui.rationAnimalId==='all'?'all':animals.some(a=>a.id===ui.rationAnimalId)?ui.rationAnimalId:'all';
+  ui.rationAnimalId=selected;
+  const isAll=selected==='all';
+  const custom=(S.settings.rationByAnimal||{})[selected]||{};
+  const effective=x=>isAll?(+((S.settings.ration||{})[x.type])||0):R.rationFor(animals.find(a=>a.id===selected),x.type);
+  let h=`<div class="card"><h2>Рацион ким учун?</h2><div class="seg"><button type="button" data-rmode="all" aria-pressed="${isAll}">Ҳамма моллар</button><button type="button" data-rmode="one" aria-pressed="${!isAll}">Ҳар бир мол учун</button></div>`;
+  if(!isAll)h+=`<label class="f" style="margin-top:12px">Молни танланг<select id="rationAnimalSelect">${animals.map(a=>`<option value="${a.id}" ${a.id===selected?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;
+  h+=`<div class="small muted" style="margin-top:10px">${isAll?'Бу меъёр умумий рацион сифатида барча молларга қўлланади.':'Бу мол учун алоҳида миқдор киритилса, умумий рацион ўрнига шу миқдор ҳисобланади. Киритилмаган ем турлари умумий рациондан олинади.'}</div></div>`;
+  h+=`<div class="card"><h2>${isAll?'Ҳамма моллар учун кунлик рацион':'Танланган мол учун кунлик рацион'}</h2>`;
+  h+=R.feedList.map(x=>`<div class="ration-item">
+    <div class="ration-item-top"><div class="name">${esc(x.type)}</div><div class="small muted num">${x.price>0?fmt(x.price)+' сўм/'+esc(x.unit):'нарх йўқ'} · ${fmt(effective(x)*x.price)} сўм/кун</div></div>
+    <div class="ration-item-controls"><input inputmode="decimal" data-ration="${esc(x.type)}" value="${isAll?(x.ration||''):(custom[x.type]!==undefined?custom[x.type]:'')}" placeholder="${isAll?'Миқдор':'Умумийдан олинади'}" aria-label="${esc(x.type)} миқдори"><select data-unit="${esc(x.type)}" aria-label="${esc(x.type)} ўлчов бирлиги">${['кг','г','т','л','мл','дона','қоп'].map(u=>`<option value="${u}" ${x.unit===u?'selected':''}>${u}</option>`).join('')}</select><button class="icon-btn" type="button" data-rdel="${esc(x.type)}" aria-label="Рациондан ўчириш" title="Рациондан ўчириш">×</button></div>
+  </div>`).join('');
+  h+=`<div class="kv" style="margin-top:6px;border-top:1px solid var(--line);padding-top:10px"><div>${isAll?'Бир бошга кунлик харажат':'Танланган молга кунлик харажат'}</div><div class="num">${fmt(isAll?R.daily:0)} сўм</div></div></div>`;
+  if(!isAll)h+=`<button class="btn sec2 block" id="resetAnimalRation">Умумий рациондан фойдаланиш</button>`;
+  h+=`<button class="btn sec2 block" id="addType">+ Янги ем тури</button>`;
+  $('#view').innerHTML=h;
+  const totalDaily=isAll?sumBy(R.feedList,x=>x.ration*x.price):sumBy(R.feedList,x=>effective(x)*x.price);
+  const kv=$('#view .kv .num');if(kv)kv.textContent=fmt(totalDaily)+' сўм';
+}
+
+function vCost(R){
+  const kind=ui.costSub;
+  const labels=[['feedbuy','Ем харидлари'],['treat','Даволаш'],['vit','Витамин']];
+  let h='';
+  if(kind==='other'){
+    setHead('Бошқа харажатлар','Олинган буюмлар ва бошқа харажатлар');
+    h+=`<div class="grid2">
+      <div class="kpi"><div class="l">Таннархга кирган жами харажат</div><div class="v num">${fmt2(R.T.other)} <span class="u">сўм</span></div></div>
+      <div class="kpi"><div class="l">Жорий ойлик амортизация</div><div class="v num">${fmt2(R.assetMonthlyTotal)} <span class="u">сўм</span></div></div>
+    </div>`;
+    h+=`<div class="grid2"><button type="button" class="btn sec2" id="addSimpleOther">+ Оддий харажат</button><button type="button" class="btn" id="addAsset">+ Олинган буюм</button></div>`;
+  }else{
+    setHead('Харажат','Ем харидлари, даволаш ва витамин');
+    h+=`<div class="seg">${labels.map(([k,l])=>`<button data-csub="${k}" aria-pressed="${kind===k}">${l}</button>`).join('')}</div>`;
+    const otherTotal=R.T.other;
+    h+=`<div class="card other-expenses-panel">
+      <div class="other-expenses-head">
+        <div class="grow"><h2>Бошқа харажатлар</h2><div class="small muted">Олинган буюмлар, таъмир, транспорт ва бошқа тўловлар</div></div>
+        <div class="right"><div class="other-total num">${fmt2(otherTotal)} сўм</div><div class="small muted">таннархга кирган</div></div>
+      </div>
+      <button type="button" class="btn sec2 block other-expenses-toggle" data-csub="other" aria-expanded="false">Бўлимни очиш</button>
+    </div>`;
+  }
+  const names={feedbuy:'feeds',treat:'treatments',vit:'vitamins',other:'expenses'};
+  const list=[...(S[names[kind]]||[])].sort((a,b)=>String(b.purchaseDate||b.date||'').localeCompare(String(a.purchaseDate||a.date||'')));
+  const total=kind==='feedbuy'?sumBy(list,x=>x.sum):kind==='other'?R.T.other:sumBy(list,lineSum);
+  const fab=$('#fab');
+  fab.hidden=kind==='other';
+  fab.textContent=kind==='feedbuy'?'+ Ем харид':kind==='treat'?'+ Даволаш':kind==='vit'?'+ Витамин':'+ Бошқа харажат';
+  fab.onclick=()=>kind==='feedbuy'?feedForm():recForm(kind);
+  const an=id=>{const a=S.animals.find(x=>x.id===id);return a?a.name:'Ўчирилган мол'};
+  if(kind!=='other')h+=`<div class="kpi"><div class="l">Жами ${kind==='feedbuy'?'ем харидлари':kind==='treat'?'даволаш':'витамин'}</div><div class="v num">${fmt(total)} <span class="u">сўм</span></div></div>`;
+  if(kind==='feedbuy'){
+    h+=list.length?`<div class="card">${list.map(f=>`<div class="row" data-feed="${f.id}" style="cursor:pointer"><div class="grow"><div class="name">${esc(f.type)}</div><div class="small muted num">${fdate(f.date)} · ${+f.kg>0?fmt1(f.kg)+' '+esc(f.unit||(S.settings.units||{})[f.type]||'кг'):'миқдор ёзилмаган'}${+f.kg>0?' · '+fmt(f.sum/f.kg)+' сўм/'+esc(f.unit||(S.settings.units||{})[f.type]||'кг'):''}${f.note?' · '+esc(f.note):''}</div></div><div class="right big num">${fmt(f.sum)}</div></div>`).join('')}</div>`:`<div class="card empty">Ҳали ем харид қилинмаган.</div>`;
+  }else{
+    h+=list.length?`<div class="card">${list.map(r=>{
+      let detail='',amount=lineSum(r);
+      if(kind==='other'&&isAssetExpense(r)){
+        const d=R.assetDetails.find(x=>x.id===r.id);
+        const start=d?.useStartDate||r.useStartDate||r.date;
+        const end=d?.useEndDate||r.useEndDate||addMonthsISO(start,Math.max(1,+r.usefulMonths||120));
+        const months=d?.usefulMonths||Math.max(1,+r.usefulMonths||120);
+        const monthly=d?.monthly||amount/months;
+        detail=`Олинган сана: ${fdate(r.purchaseDate||r.date)} · ${fmt(r.qty||1)} дона · Ишлатиш: ${fdate(start)} — ${fdate(end)} (${months} ой)`;
+        detail+=` · Харид: ${fmt(r.baseAmount||amount-(+r.extraAmount||0))} сўм`;
+        if(+r.extraAmount>0)detail+=` · Қўшимча: ${esc(r.extraName||'Қўшимча харажат')} ${fmt(r.extraAmount)} сўм`;
+        detail+=` · Жами: ${fmt(amount)} сўм · Ойига: ${fmt2(monthly)} сўм`;
+        if(d?.inUse)detail+=` · ${d.currentHeads} бошга тақсимланса: ${fmt2(d.perHeadMonthly)} сўм/бош/ой`;
+        detail+=` · Таннархга кирган: ${fmt(d?.accruedTotal||0)} сўм (${d?.accruedMonths||0} ой)`;
+      }else if(kind==='other'){
+        const day=r.date?di(r.date):null;
+        const present=r.date?S.animals.filter(a=>a.buyDate&&di(a.buyDate)<=day&&(!a.sellDate||di(a.sellDate)>day)):[];
+        detail=`${fdate(r.date)} · сумма: ${fmt(amount)} сўм`;
+        if(!r.date)detail+=' · сана киритилмаган';
+        else if(present.length)detail+=` · ${present.length} бошга тақсимланди · ҳар бирига ${fmt2(amount/present.length)} сўм`;
+        else detail+=' · шу санада фермада мол бўлмаган';
+      }else detail=`${fdate(r.date)} · ${fmt1(r.qty)} × ${fmt(r.price)}${r.animalId?' · '+esc(an(r.animalId)):' · ҳамма молларга'}`;
+      return `<div class="row"><div class="grow"><div class="name">${esc(r.name)}${r.reason?` <span class="muted small">· ${esc(r.reason)}</span>`:''}</div><div class="small muted num">${detail}</div></div><div class="right"><div class="big num">${fmt(amount)}</div><button type="button" class="btn sec2 edit-record" data-rec="${r.id}">Таҳрирлаш</button></div></div>`;
+    }).join('')}</div>`:`<div class="card empty">Ёзув йўқ.</div>`;
+  }
+  if(kind==='other'){
+    h+=`<div class="small muted" style="padding:0 4px">Фойдаланиш муддати бор буюмнинг харид ва қўшимча харажатлари жами қийматга қўшилади. Жами қиймат белгиланган ойларга бўлиниб, ҳар ой фермадаги моллар сонига тақсимланади ва молларнинг таннархига киритилади.</div>`;
+    if(R.otherUnallocated>0)h+=`<div class="alert">Моллар бўлмаган даврга тўғри келган тақсимланмаган харажат: ${fmt(R.otherUnallocated)} сўм.</div>`;
+  }
+  $('#view').innerHTML=h;
+}
+function vProfile(R){
+  setHead('Профил','Ҳисоботлар ва умумий статистика');
+  $('#fab').hidden=true;
+  const vals=[['Харид',R.T.buy,'buy'],['Ем',R.T.feed,'feed'],['Даволаш',R.T.treat,'treat'],['Витамин',R.T.vit,'vit'],['Бошқа харажатлар',R.T.other,'other']];
+  const total=vals.reduce((a,x)=>a+x[1],0);
+  let cursor=0;
+  const stops=vals.map(([label,value,key])=>{const from=cursor;cursor+=total>0?value/total*100:0;return `var(--c-${key}) ${from.toFixed(2)}% ${cursor.toFixed(2)}%`}).join(',');
+  const donut=total>0?`conic-gradient(${stops})`:'conic-gradient(var(--soft) 0% 100%)';
+  const pct=value=>total>0?(value/total*100):0;
+  const maxAnimal=Math.max(1,...R.rows.map(x=>x.total));
+  const telegramUser=window.MoyFermaApi?.me||{};
+  const telegramName=[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||'Telegram фойдаланувчиси';
+  let h=`<div class="card"><div class="row"><div class="grow"><div class="name">${esc(telegramName)}</div><div class="small muted">${telegramUser.username?'@'+esc(telegramUser.username)+' · ':''}Telegram ID: ${esc(telegramUser.id||'')}</div></div><button type="button" class="btn sec2" id="auditLogBtn">Тарих логлари</button></div></div><div class="grid2">
+    <div class="kpi"><div class="l">Жами харажат</div><div class="v num">${fmt(total)} <span class="u">сўм</span></div></div>
+    <div class="kpi"><div class="l">Жами сотув</div><div class="v num">${fmt(R.T.sales)} <span class="u">сўм</span></div></div>
+    <div class="kpi"><div class="l">Соф фойда</div><div class="v num" style="color:var(--${R.T.profit>=0?'ok':'bad'})">${fmt(R.T.profit)} <span class="u">сўм</span></div></div>
+    <div class="kpi"><div class="l">Мол ва Қўй сони</div><div class="v num">${R.headsNow} <span class="u">/ ${S.settings.plan||12}</span></div></div>
+  </div>
+  <div class="card"><h2>Умумий харажатлар таркиби</h2>
+    <div class="profile-chart-wrap"><div class="donut-chart" style="background:${donut}"><div class="donut-center"><strong>${fmt(total)}</strong><span>сўм</span></div></div>
+      <div class="profile-legend">${vals.map(([label,value,key])=>`<div class="item"><span class="key"><i style="background:var(--c-${key})"></i>${label}</span><b class="num">${fmt(value)}</b></div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card"><h2>Харажатлар тақсимоти</h2>
+    ${vals.map(([label,value,key])=>`<div class="profile-line"><div class="profile-line-head"><span>${label}</span><b class="num">${fmt(value)} сўм · ${fmt1(pct(value))}%</b></div><div class="bar"><i style="width:${pct(value)}%;background:var(--c-${key})"></i></div></div>`).join('')}
+  </div>
+  <div class="sec"><h2>Ҳар бир мол бўйича ҳисобот</h2></div>`;
+  if(!R.rows.length)h+=`<div class="card empty">Ҳали мол киритилмаган.</div>`;
+  else h+=R.rows.map(r=>{
+    const weights=[...(r.weights||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const first=weights[0],last=weights[weights.length-1];
+    const gain=first&&last&&weights.length>1?(+last.kg||0)-(+first.kg||0):null;
+    return `<details class="card profile-animal">
+      <summary><div class="grow"><div class="name">${esc(r.name)} <span class="pill ${r.sold?'sold':''}">${r.sold?'Сотилган':'Фермада'}</span></div><div class="small muted">${r.days} кун${last?' · охирги вазн '+fmt1(last.kg)+' кг':''}${gain!==null?' · ўсиш '+(gain>=0?'+':'')+fmt1(gain)+' кг':''}</div></div><div class="right"><div class="big num">${fmt(r.total)} сўм</div><div class="small muted">таннарх</div></div></summary>
+      <div class="profile-animal-body"><div class="bar"><i style="width:${r.total/maxAnimal*100}%;background:var(--accent)"></i></div>
+      <div class="kv" style="margin-top:10px"><div>Харид</div><div class="num">${fmt(r.buy)} сўм</div><div>Ем</div><div class="num">${fmt(r.feed)} сўм</div><div>Даволаш</div><div class="num">${fmt(r.treat)} сўм</div><div>Витамин</div><div class="num">${fmt(r.vit)} сўм</div><div>Бошқа харажатлар</div><div class="num">${fmt2(r.other)} сўм</div><div class="tot">Бир бошга таннарх</div><div class="num tot">${fmt(r.total)} сўм</div><div>1 кунлик таннарх</div><div class="num">${fmt(r.perDay)} сўм</div>${r.sold?`<div>Сотув нархи</div><div class="num">${fmt(r.sellPrice)} сўм</div><div class="tot">Фойда</div><div class="num tot" style="color:var(--${r.profit>=0?'ok':'bad'})">${fmt(r.profit)} сўм</div>`:''}</div></div>
+    </details>`;
+  }).join('');
+  $('#view').innerHTML=h;
+  const auditButton=$('#auditLogBtn'); if(auditButton) auditButton.onclick=showAuditLogs;
+}
+
+async function showAuditLogs(){
+  const view=$('#view');
+  view.innerHTML=`<div class="sec"><h2>Тарих логлари</h2><button type="button" class="btn sec2" id="auditBack">Профилга қайтиш</button></div><div class="card empty">Тарих юкланмоқда…</div>`;
+  const actionName={login:'Кирди',create:'Янги маълумот қўшди',update:'Маълумотни ўзгартирди',delete:'Маълумотни ўчирди',seed:'Бошланғич маълумот'};
+  const collectionName={animals:'Мол ва Қўй',feeds:'Омбор / ем хариди',expenses:'Бошқа харажатлар',treatments:'Даволаш',vitamins:'Витамин',settings:'Созламалар'};
+  const fieldName={name:'Номи',buyDate:'Олинган сана',buyPrice:'Харид нархи',date:'Сана',qty:'Миқдор',price:'Нархи',sum:'Сумма',kg:'Кг',sellDate:'Сотилган сана',sellPrice:'Сотув нархи',useStartDate:'Ишлатиш бошланиши',useEndDate:'Ишлатиш тугаши',usefulMonths:'Ишлатиш ойи',baseAmount:'Асосий қиймат',extraAmount:'Қўшимча харажат',extraName:'Қўшимча харажат номи',type:'Тури',reason:'Сабаб',note:'Изоҳ',ration:'Рацион',plan:'Режа'};
+  const safeValue=value=>{
+    if(value===null||value===undefined||value==='')return '—';
+    if(typeof value==='object')return JSON.stringify(value).slice(0,150);
+    return String(value).slice(0,150);
+  };
+  try{
+    const entries=await window.MoyFermaApi.audit(200);
+    const cards=entries.map(entry=>{
+      const actor=entry.actor_name||'Номаълум';
+      const account=entry.actor_username?'@'+entry.actor_username:'';
+      const entity=entry.after_data?.name||entry.before_data?.name||entry.record_id||'';
+      const fields=(entry.changed_fields||[]).filter(x=>x.field!=='photo').slice(0,8);
+      const details=fields.length?`<div class="kv" style="margin-top:9px">${fields.map(change=>`<div>${esc(fieldName[change.field]||change.field)}</div><div class="num">${entry.action==='update'?`${esc(safeValue(change.old))} → ${esc(safeValue(change.new))}`:entry.action==='delete'?`${esc(safeValue(change.old))} · ўчирилди`:esc(safeValue(change.new))}</div>`).join('')}</div>`:'';
+      const when=new Date(entry.created_at).toLocaleString('uz-UZ',{dateStyle:'short',timeStyle:'medium'});
+      return `<details class="card"><summary style="cursor:pointer;list-style:none"><div class="row"><div class="grow"><div class="name">${esc(actor)} ${account?`<span class="small muted">${esc(account)}</span>`:''}</div><div class="small muted">${esc(when)} · ${esc(actionName[entry.action]||entry.action)}</div><div class="small">${esc(collectionName[entry.collection]||'Тизим')}${entity?' · '+esc(entity):''}</div></div><span class="pill">ID ${esc(entry.actor_id||'—')}</span></div></summary>${details||'<div class="small muted" style="margin-top:8px">Кириш қайд этилди.</div>'}</details>`;
+    }).join('');
+    view.innerHTML=`<div class="sec"><h2>Тарих логлари (${entries.length})</h2><button type="button" class="btn sec2" id="auditBack">Профилга қайтиш</button></div>${cards||'<div class="card empty">Ҳали тарих ёзувлари йўқ.</div>'}<div class="small muted" style="padding:0 4px">Тарих серверда сақланади. Фойдаланувчилар уни дастур орқали ўзгартира олмайди.</div>`;
+  }catch(error){
+    view.innerHTML=`<div class="card"><div class="name">Тарихни очиб бўлмади</div><div class="small muted">${esc(error.message||'Хатолик')}</div></div><button type="button" class="btn sec2" id="auditBack">Профилга қайтиш</button>`;
+  }
+  const back=$('#auditBack'); if(back)back.onclick=()=>{ui.tab='profile';render()};
+  applyLanguage(view);
+}
+
+/* ---------- sheets ---------- */
+function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow=''}
+function openSheet(title,body,foot){
+  $('#sheet').innerHTML=`<div class="sh-head"><h2>${esc(title)}</h2><button class="icon-btn" id="shx" aria-label="Ёпиш">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div><div class="sh-body">${body}</div><div class="sh-foot">${foot||''}</div>`;
+  $('#sheet').hidden=false;$('#scrim').hidden=false;document.body.style.overflow='hidden';
+  $('#shx').onclick=closeSheet;applyLanguage($('#sheet'));
+}
+const V=id=>{const e=document.getElementById(id);return e?e.value:''};
+const field=(l,id,v='',attrs='')=>`<label class="f">${l}<input id="${id}" value="${esc(v)}" ${attrs}></label>`;
+function confirmDel(btn,fn){
+  let armed=false;
+  btn.onclick=async()=>{ if(!armed){armed=true;btn.textContent='Ўчиришни тасдиқланг';return} btn.disabled=true; try{await fn();closeSheet();toast('Ўчирилди')}catch(e){toast('Ўчириб бўлмади');btn.disabled=false} };
+}
+async function shrink(file){
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const sc=Math.min(1,900/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
+}
+async function save(btn,fn){
+  const t=btn.textContent;btn.disabled=true;btn.textContent='Сақланмоқда…';
+  try{await fn();closeSheet();toast('Сақланди')}catch(e){console.error(e);toast(e&&e.code==='quota_exceeded'?'Жой тўлган':'Сақлаб бўлмади. Қайта уриниб кўринг.');btn.disabled=false;btn.textContent=t}
+}
+
+function animalForm(a){
+  const isNew=!a; a=a||{buyDate:todayStr()};
+  let blob=null;
+  openSheet(isNew?'Мол олиш':'Молни таҳрирлаш',`
+   ${field('Мол бирка рақами / номи','f_name',a.name||'','placeholder="Масалан: Мол 4"')}
+   <label class="f">Сотиб олинган сана<input id="f_date" type="date" value="${esc(a.buyDate)}"></label>
+   ${field('Харид нархи (сўм)','f_price',a.buyPrice||'','inputmode="decimal" placeholder="28 000 000"')}
+   ${isNew?field('Бошланғич тирик вазн (кг)','f_weight','','inputmode="decimal" placeholder="Масалан: 320"'):''}
+   ${assets?`<label class="f">Расм<input id="f_photo" type="file" accept="image/*"></label><img class="prev" id="f_prev" ${a.photo?`src="${photoUrl(a.photo)}"`:'hidden'} alt="">`:'<div class="small muted">Расм қўшиш фақат ҳужжат эгаси ёки муҳаррир учун.</div>'}`,
+   `${isNew?'':'<button class="btn danger" id="f_del">Ўчириш</button>'}<button class="btn" id="f_ok">Сақлаш</button>`);
+  const ph=$('#f_photo'); if(ph)ph.onchange=async()=>{const f=ph.files[0];if(!f)return;try{blob=await shrink(f);const p=$('#f_prev');p.src=URL.createObjectURL(blob);p.hidden=false}catch(e){toast('Расмни ўқиб бўлмади')}};
+  if(!isNew)confirmDel($('#f_del'),()=>queue(()=>db.doc('animals/'+a.id).delete()));
+  $('#f_ok').onclick=()=>{
+    const name=V('f_name').trim(),date=V('f_date'),price=num(V('f_price'));
+    if(!name||!date||!price){toast('Ном, сана ва нархни тўлдиринг');return}
+    if(S.animals.some(x=>x.name===name&&x.id!==a.id)){toast('Бундай бирка бор — бошқа ном беринг');return}
+    save($('#f_ok'),async()=>{
+      let photo=a.photo||null;
+      if(blob&&assets){const r=await assets.upload(blob,{type:'image/jpeg'});photo=r.id}
+      const body={name,buyDate:date,buyPrice:price,weights:Array.isArray(a.weights)?a.weights:[]};
+      const initialWeight=isNew?num(V('f_weight')):0;
+      if(initialWeight>0)body.weights=[{date,kg:initialWeight,note:'Бошланғич вазн'}];
+      if(photo)body.photo=photo; if(a.sellDate){body.sellDate=a.sellDate;body.sellPrice=a.sellPrice}
+      await queue(()=>isNew?db.collection('animals').add(body):db.doc('animals/'+a.id).set(body));
+    });
+  };
+}
+function sellForm(a){
+  openSheet('Мол сотиш: '+a.name,`
+   <label class="f">Сотилган сана<input id="s_date" type="date" value="${esc(a.sellDate||todayStr())}"></label>
+   ${field('Сотилган нарх (сўм)','s_price',a.sellPrice||'','inputmode="decimal"')}
+   <div class="small muted">Сотилган кундан бошлаб бу мол таннарх ва ем ҳисобидан чиқарилади.</div>`,
+   `${a.sellDate?'<button class="btn danger" id="s_undo">Сотишни бекор қилиш</button>':''}<button class="btn" id="s_ok">Сотилди</button>`);
+  if(a.sellDate)$('#s_undo').onclick=()=>save($('#s_undo'),()=>{const b={name:a.name,buyDate:a.buyDate,buyPrice:a.buyPrice};if(a.photo)b.photo=a.photo;if(a.weights)b.weights=a.weights;return queue(()=>db.doc('animals/'+a.id).set(b))});
+  $('#s_ok').onclick=()=>{
+    const d=V('s_date'),p=num(V('s_price'));
+    if(!d||!p){toast('Сана ва нархни тўлдиринг');return}
+    if(di(d)<di(a.buyDate)){toast('Сотилган сана олинган санадан олдин бўла олмайди');return}
+    save($('#s_ok'),()=>queue(()=>db.doc('animals/'+a.id).update({sellDate:d,sellPrice:p})));
+  };
+}
+function animalDetail(id){
+  const R=compute(S,todayIdx()), r=R.rows.find(x=>x.id===id); if(!r)return;
+  const a=S.animals.find(x=>x.id===id);
+  const weights=[...(a.weights||[])].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+  const first=weights[0], last=weights[weights.length-1];
+  const gain=weights.length>1?(+last.kg||0)-(+first.kg||0):null;
+  const elapsed=weights.length>1?Math.max(0,di(last.date)-di(first.date)):0;
+  const avgGain=elapsed>0?gain/elapsed:null;
+  const weightBlock=`<div class="card"><div class="row" style="justify-content:space-between;border:0;margin:0;padding:0"><h2>Вазн назорати</h2><button class="btn sec2" id="d_weight">+ Вазн</button></div>
+    ${last?`<div class="grid2" style="margin-top:10px"><div class="kpi"><div class="l">Охирги вазн</div><div class="v num">${fmt1(last.kg)} <span class="u">кг</span></div></div><div class="kpi"><div class="l">Ўсиш</div><div class="v num">${gain===null?'—':(gain>=0?'+':'')+fmt1(gain)} <span class="u">кг</span></div></div></div>${avgGain!==null?`<div class="small muted" style="margin-top:8px">Ўртача ўсиш: ${fmt1(avgGain)} кг/кун (${elapsed} кун ичида)</div>`:''}`:'<div class="empty">Ҳали вазн киритилмаган.</div>'}
+    ${weights.length?`<div style="margin-top:12px">${weights.slice().reverse().map(w=>`<div class="row"><div class="grow"><div class="name num">${fdate(w.date)} · ${fmt1(w.kg)} кг</div>${w.note?`<div class="small muted">${esc(w.note)}</div>`:''}</div></div>`).join('')}</div>`:''}</div>`;
+  openSheet(r.name,`
+   ${r.photo?`<img class="photo-big" src="${photoUrl(r.photo)}" alt="${esc(r.name)}">`:''}
+   <div class="row" style="border:0;margin:0;padding:0"><span class="pill ${r.sold?'sold':''}">${r.sold?'Сотилган '+fdate(r.sellDate):'Фермада'}</span><span class="small muted">${fdate(r.buyDate)} дан · ${r.days} кун</span></div>
+   ${weightBlock}
+   <div class="card"><div class="kv">
+     <div>Харид нархи</div><div class="num">${fmt(r.buy)}</div>
+     <div>Ем</div><div class="num">${fmt(r.feed)}</div>
+     <div>Даволаш</div><div class="num">${fmt(r.treat)}</div>
+     <div>Витамин</div><div class="num">${fmt(r.vit)}</div>
+     <div>Бошқа харажатлар улуши</div><div class="num">${fmt2(r.other)}</div>
+     <div class="tot">Жами таннарх</div><div class="num tot">${fmt(r.total)}</div>
+     <div>1 кунлик таннарх</div><div class="num">${fmt(r.perDay)}</div>
+     ${r.sold?`<div>Сотилган нарх</div><div class="num">${fmt(r.sellPrice)}</div><div>Фойда</div><div class="num" style="color:var(--${r.profit>=0?'ok':'bad'})">${fmt(r.profit)}</div>`:''}
+   </div></div>
+   <div class="grid2"><button class="btn sec2" id="d_tr">+ Даволаш</button><button class="btn sec2" id="d_vt">+ Витамин</button></div>`,
+   `<button class="btn sec2" id="d_edit">Таҳрирлаш</button><button class="btn" id="d_sell">${r.sold?'Сотувни ўзгартириш':'Сотиш'}</button>`);
+  $('#d_edit').onclick=()=>animalForm(a); $('#d_sell').onclick=()=>sellForm(a);
+  $('#d_tr').onclick=()=>recForm('treat',null,id); $('#d_vt').onclick=()=>recForm('vit',null,id);
+  $('#d_weight').onclick=()=>weightForm(a);
+}
+function weightForm(a){
+  openSheet('Вазн киритиш: '+a.name,`
+    <label class="f">Ўлчанган сана<input id="w_date" type="date" value="${todayStr()}"></label>
+    ${field('Тирик вазн (кг)','w_kg','','inputmode="decimal" placeholder="Масалан: 365"')}
+    ${field('Изоҳ (ихтиёрий)','w_note','','placeholder="Масалан: эрталаб ўлчанди"')}
+    <div class="small muted">Вазн тарихи мол карточкасида сақланади. Ўсиш биринчи ва охирги ўлчов бўйича ҳисобланади.</div>`,
+    `<button class="btn" id="w_ok">Сақлаш</button>`);
+  $('#w_ok').onclick=()=>{
+    const date=V('w_date'),kg=num(V('w_kg')),note=V('w_note').trim();
+    if(!date||kg<=0){toast('Сана ва вазнни тўғри киритинг');return}
+    if(di(date)<di(a.buyDate)){toast('Вазн санаси харид санасидан олдин бўлмасин');return}
+    const weights=[...(a.weights||[]),{date,kg,note}].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+    save($('#w_ok'),()=>queue(()=>db.doc('animals/'+a.id).update({weights})));
+  };
+}
+
+function feedForm(f){
+  const isNew=!f; f=f||{date:todayStr(),type:DEFAULT_FEEDS[3]};
+  const types=compute(S,todayIdx()).feedList.map(x=>x.type);
+  const currentUnit=(S.settings.units||{})[f.type]||f.unit||'кг';
+  openSheet(isNew?'Ем харид қилиш':'Ем харидини таҳрирлаш',`
+   <label class="f">Сана<input id="e_date" type="date" value="${esc(f.date)}"></label>
+   <label class="f">Ем тури<select id="e_type">${types.map(t=>`<option ${t===f.type?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+   <label class="f">Миқдор (<span id="e_unit">${esc(currentUnit)}</span>)<input id="e_kg" value="${esc(f.kg||'')}" inputmode="decimal" placeholder="Миқдорни киритинг"></label>
+   ${field('Жами сумма (сўм)','e_sum',f.sum||'','inputmode="decimal"')}
+   ${field('Изоҳ (ихтиёрий)','e_note',f.note||'','placeholder="Масалан: 1 қоп"')}
+   <div class="small muted">Харид омборга кирим бўлади. Миқдор ёзилмаса, ем нархи ва қолдиқ ҳисобланмайди.</div>`,
+   `${isNew?'':'<button class="btn danger" id="e_del">Ўчириш</button>'}<button class="btn" id="e_ok">Сақлаш</button>`);
+  $('#e_type').onchange=()=>{const unit=(S.settings.units||{})[V('e_type')]||'кг';$('#e_unit').textContent=unit};
+  if(!isNew)confirmDel($('#e_del'),()=>queue(()=>db.doc('feeds/'+f.id).delete()));
+  $('#e_ok').onclick=()=>{
+    const selectedType=V('e_type');
+    const body={date:V('e_date'),type:selectedType,kg:num(V('e_kg')),unit:(S.settings.units||{})[selectedType]||'кг',sum:num(V('e_sum')),note:V('e_note').trim()};
+    if(!body.date||!body.sum){toast('Сана ва суммани тўлдиринг');return}
+    save($('#e_ok'),()=>queue(()=>isNew?db.collection('feeds').add(body):db.doc('feeds/'+f.id).set(body)));
+  };
+}
+function assetForm(r){
+  const isNew=!r;
+  r=r||{date:todayStr(),purchaseDate:todayStr(),useStartDate:todayStr(),usefulMonths:120,qty:1,baseAmount:0,extraName:'',extraAmount:0};
+  const months=Math.max(1,+r.usefulMonths||120);
+  const base=+r.baseAmount||0,extra=+r.extraAmount||0;
+  openSheet((isNew?'Янги: ':'Таҳрирлаш: ')+'Олинган буюм',`
+    ${field('Буюм номи','as_name',r.name||'','placeholder="Масалан: Резина"')}
+    <div class="grid2">${field('Миқдори (дона)','as_qty',r.qty||1,'inputmode="decimal"')}${field('Харид суммаси (жами, сўм)','as_base',base||'','inputmode="decimal" placeholder="1 490 000"')}</div>
+    <label class="f">Олинган сана<input id="as_purchase" type="date" value="${esc(r.purchaseDate||r.date||todayStr())}"></label>
+    <label class="f">Ишлатиш бошланадиган сана<input id="as_start" type="date" value="${esc(r.useStartDate||r.date||todayStr())}"></label>
+    <div class="grid2">${field('Ишлатиш муддати (ой)','as_months',months,'inputmode="numeric"')}</div>
+    <div class="expense-preview" id="as_end_preview">Ишлатиш тугайдиган сана ҳисобланади.</div>
+    <div class="card" style="padding:12px">
+      <strong>Қўшимча харажат (ихтиёрий)</strong>
+      <div class="small muted" style="margin:4px 0 8px">Масалан, доставка ёки ўрнатиш харажати. Бу сумма буюмнинг умумий қийматига қўшилади.</div>
+      ${field('Қўшимча харажат номи','as_extra_name',r.extraName||'','placeholder="Масалан: Доставка"')}
+      ${field('Қўшимча харажат суммаси (сўм)','as_extra',extra||'','inputmode="decimal" placeholder="150 000"')}
+    </div>
+    <div class="expense-preview" id="as_preview">Харид суммаси, қўшимча харажат ва ойлик таннарх ҳисобланади.</div>
+  `,`${isNew?'':'<button class="btn danger" id="as_del">Ўчириш</button>'}<button class="btn" id="as_ok">Сақлаш</button>`);
+  const updateAssetPreview=()=>{
+    const start=V('as_start'),n=Math.max(1,Math.min(1200,Math.round(num(V('as_months'))||1)));
+    const count=Math.max(0,num(V('as_qty'))),b=num(V('as_base')),x=num(V('as_extra'));
+    const total=b+x,monthly=total/n;
+    const end=start?addMonthsISO(start,n):'';
+    const heads=start?S.animals.filter(a=>a.buyDate&&di(a.buyDate)<=di(start)&&(!a.sellDate||di(a.sellDate)>di(start))).length:0;
+    const endBox=$('#as_end_preview');if(endBox)endBox.textContent=end?`Ишлатиш муддати тугайди: ${fdate(end)} · ${n} ой.`:'Ишлатиш бошланадиган санани танланг.';
+    const box=$('#as_preview');if(!box)return;
+    const extraText=x>0?`Қўшимча харажат: ${fmt(x)} сўм. `:'';
+    box.textContent=`${count} дона · Харид: ${fmt(b)} сўм. ${extraText}Жами қиймат: ${fmt(total)} сўм. Ойлик амортизация: ${fmt2(monthly)} сўм.`+(heads?` ${heads} бош молга бўлинса: ${fmt2(monthly/heads)} сўм/бош/ой.`:' Танланган санада фермада мол йўқ — ойлик сумма тақсимланмайди.');
+  };
+  ['as_start','as_months','as_qty','as_base','as_extra'].forEach(id=>$('#'+id).addEventListener('input',updateAssetPreview));
+  ['as_start','as_purchase'].forEach(id=>$('#'+id).addEventListener('change',updateAssetPreview));
+  updateAssetPreview();
+  if(!isNew)confirmDel($('#as_del'),()=>queue(()=>db.doc('expenses/'+r.id).delete()));
+  $('#as_ok').onclick=()=>{
+    const purchaseDate=V('as_purchase'),useStartDate=V('as_start'),usefulMonths=Math.max(1,Math.min(1200,Math.round(num(V('as_months')))));
+    const qty=num(V('as_qty')),baseAmount=num(V('as_base')),extraAmount=num(V('as_extra')),name=V('as_name').trim();
+    if(!name||!purchaseDate||!useStartDate||!qty||baseAmount<=0||num(V('as_months'))<=0){toast('Буюм номи, миқдори, олинган сана, ишлатиш санаси, ойи ва харид суммасини тўлдиринг');return}
+    const totalCost=baseAmount+extraAmount;
+    const body={kind:'asset',name,qty,price:totalCost,date:purchaseDate,purchaseDate,useStartDate,usefulMonths,useEndDate:addMonthsISO(useStartDate,usefulMonths),baseAmount,extraName:V('as_extra_name').trim(),extraAmount,totalCost};
+    save($('#as_ok'),()=>queue(()=>isNew?db.collection('expenses').add(body):db.doc('expenses/'+r.id).set(body)));
+  };
+}
+
+function recForm(kind,r,presetAnimal){
+  const col={treat:'treatments',vit:'vitamins',other:'expenses'}[kind];
+  const isNew=!r; r=r||{date:todayStr(),animalId:presetAnimal||'',qty:1};
+  const ttl={treat:'Даволаш',vit:'Витамин',other:'Бошқа харажатлар'}[kind];
+  const animalSel=kind==='other'?'':`<label class="f">Қайси молга<select id="r_an"><option value="">Ҳамма молларга (кунига қараб бўлинади)</option>${S.animals.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(a=>`<option value="${a.id}" ${a.id===r.animalId?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;
+  const amount=kind==='other'?lineSum(r):0;
+  openSheet((isNew?'Янги: ':'')+ttl,`
+    <label class="f">${kind==='other'?'Харажат санаси':'Сана'}<input id="r_date" type="date" value="${esc(r.date)}"></label>
+    ${animalSel}
+    ${field(kind==='treat'?'Дори / муолажа':kind==='vit'?'Витамин номи':'Харажат номи','r_name',r.name||'',kind==='other'?'placeholder="Масалан: Электр, таъмир, транспорт"':'')}
+    ${kind==='treat'?field('Касаллик / сабаб (ихтиёрий)','r_reason',r.reason||''):''}
+    ${kind==='other'?field('Суммаси (сўм)','r_sum',isNew?'':amount,'inputmode="decimal" placeholder="Масалан: 500 000"'):`<div class="grid2">${field('Сони','r_qty',r.qty||1,'inputmode="decimal"')}${field('Нархи (сўм)','r_price',r.price||'','inputmode="decimal"')}</div>`}
+    ${kind==='other'?'<div id="otherAllocationPreview" class="expense-preview">Сана ва суммани киритинг — харажат шу санада фермада бўлган моллар таннархига тақсимланади.</div>':''}`,
+    `${isNew?'':'<button class="btn danger" id="r_del">Ўчириш</button>'}<button class="btn" id="r_ok">Сақлаш</button>`);
+  if(kind==='other'){
+    const updateOtherPreview=()=>{
+      const date=V('r_date'),amount=num(V('r_sum'));
+      const box=$('#otherAllocationPreview');if(!box)return;
+      if(!date){box.textContent='Харажат санасини танланг.';return}
+      const day=di(date),present=S.animals.filter(a=>a.buyDate&&di(a.buyDate)<=day&&(!a.sellDate||di(a.sellDate)>day));
+      box.textContent=present.length?`Танланган санада ${present.length} бош мол фермада бўлган. ${fmt(amount)} сўм ÷ ${present.length} бош = ҳар бир мол таннархига ${fmt(amount/present.length)} сўм.`:'Бу санада фермада мол бўлмаган. Харажат суммаси таннархга тақсимланмайди.';
+    };
+    $('#r_date').addEventListener('change',updateOtherPreview);
+    $('#r_sum').addEventListener('input',updateOtherPreview);
+    updateOtherPreview();
+  }
+  if(!isNew)confirmDel($('#r_del'),()=>queue(()=>db.doc(col+'/'+r.id).delete()));
+  $('#r_ok').onclick=()=>{
+    const body={date:V('r_date'),name:V('r_name').trim()};
+    if(kind==='other'){body.qty=1;body.price=num(V('r_sum'));}
+    else{body.qty=num(V('r_qty'));body.price=num(V('r_price'));body.animalId=V('r_an');}
+    if(kind==='treat')body.reason=V('r_reason').trim();
+    if(!body.date||!body.name||(kind==='other'?body.price<=0:(!body.qty||!body.price))){toast(kind==='other'?'Сана, ном ва суммани тўлдиринг':'Сана, ном, сони ва нархни тўлдиринг');return}
+    save($('#r_ok'),()=>queue(()=>isNew?db.collection(col).add(body):db.doc(col+'/'+r.id).set(body)));
+  };
+}
+
+function settingsForm(){
+  openSheet('Созламалар',`
+   ${field('Мўлжалланган моллар сони (бош)','g_plan',S.settings.plan||12,'inputmode="numeric"')}
+   <div class="small muted">Бу сон дашбордда «олинган / мўлжал» кўрсаткичи учун.</div>
+   ${dl?`<button class="btn sec2 block" id="g_exp">Маълумотларни сақлаб олиш (JSON нусха)</button>`:''}
+   <label class="f">Эски версия маълумотларини кўчириш (JSON нусха)<input id="g_import" type="file" accept=".json,application/json"></label>
+   <div class="small muted">Эски версия билан бир хил браузер хотирасига кириш мумкин бўлса, маълумотлар автоматик кўринади. Агар файл алоҳида хотирада очилган бўлса, эски версиядан JSON нусха олиб, шу ердан киритинг. Бош экранга қўйиш: Safari › Улашиш › «Бош экранга қўшиш».</div>`,
+   `<button class="btn" id="g_ok">Сақлаш</button>`);
+  if(dl)$('#g_exp').onclick=async()=>{
+    const data={exported:new Date().toISOString(),settings:S.settings,animals:S.animals,feeds:S.feeds,expenses:S.expenses,treatments:S.treatments,vitamins:S.vitamins};
+    try{await dl.save({filename:'moy-ferma-'+todayStr()+'.json',data:new Blob([JSON.stringify(data,null,1)],{type:'application/json'})});}catch(e){if(!e||e.code!=='declined')toast('Сақлаб бўлмади')}
+  };
+  const importInput=$('#g_import');
+  if(importInput)importInput.onchange=async()=>{
+    const file=importInput.files&&importInput.files[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      const keys=['animals','feeds','expenses','treatments','vitamins'];
+      if(!data||!keys.every(k=>Array.isArray(data[k]))||!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings))throw new Error('Invalid backup');
+      for(const k of keys){
+        const ids=new Set();
+        for(const rec of data[k]){
+          if(!rec||typeof rec!=='object'||Array.isArray(rec)||typeof rec.id!=='string'||!rec.id.trim()||ids.has(rec.id))throw new Error('Invalid record in '+k);
+          ids.add(rec.id);
+        }
+      }
+      const normalized={...data,settings:{ration:{},rationByAnimal:{},units:{},removedFeeds:[],plan:12,customFeeds:[],...(data.settings||{})}};
+      if(!window.confirm('Эски нусхадаги маълумотлар ҳозирги ферма маълумотларини алмаштиради. Давом этасизми?')){importInput.value='';return}
+      const btn=$('#g_ok');btn.disabled=true;
+      await queue(async()=>{
+        if(typeof db.replaceBackup==='function'){await db.replaceBackup(normalized);return;}
+        for(const k of keys){for(const oldRec of (S[k]||[]))if(oldRec.id)await db.doc(k+'/'+oldRec.id).delete();}
+        for(const k of keys){for(const rec of normalized[k]){const body={...rec};delete body.id;await db.doc(k+'/'+rec.id).set(body);}}
+        await db.doc('settings/main').set(normalized.settings);
+      });
+      closeSheet();toast('Эски версия маълумотлари кўчирилди');
+    }catch(err){console.error(err);toast('JSON нусхани ўқиб бўлмади');}
+    finally{if($('#g_ok'))$('#g_ok').disabled=false;}
+  };
+  $('#g_ok').onclick=()=>{const p=Math.max(1,Math.round(num(V('g_plan'))));save($('#g_ok'),()=>setSettings({plan:p}))};
+}
+function setSettings(patch){return queue(()=>db.doc('settings/main').set({...S.settings,...patch}))}
+function addTypeForm(){
+  openSheet('Янги ем тури',`
+    ${field('Ем тури номи','t_name','','placeholder="Масалан: Шрот"')}
+    <label class="f">Ўлчов бирлиги<select id="t_unit">${['кг','г','т','л','мл','дона','қоп'].map(u=>`<option value="${u}" ${u==='кг'?'selected':''}>${u}</option>`).join('')}</select></label>
+  `,`<button class="btn" id="t_ok">Қўшиш</button>`);
+  $('#t_ok').onclick=()=>{
+    const n=V('t_name').trim(),unit=V('t_unit'); if(!n){toast('Номини ёзинг');return}
+    const all=[...DEFAULT_FEEDS,...(S.settings.customFeeds||[]),...S.feeds.map(f=>f.type)];
+    const removed=(S.settings.removedFeeds||[]).filter(x=>x!==n);
+    if(all.includes(n)&&!(S.settings.removedFeeds||[]).includes(n)){toast('Бундай ем тури бор');return}
+    const custom=[...(S.settings.customFeeds||[])];if(!custom.includes(n)&&!DEFAULT_FEEDS.includes(n))custom.push(n);
+    const units={...(S.settings.units||{}),[n]:unit};
+    save($('#t_ok'),()=>setSettings({customFeeds:custom,units,removedFeeds:removed}));
+  };
+}
+function removeRationType(type){
+  if(S.feeds.some(f=>f.type===type)){
+    toast('Бу ем бўйича харид тарихи бор. Аввал «Харидлар» бўлимидан шу ем харидларини ўчиринг.');
+    return;
+  }
+  openSheet('Ем турини ўчириш',`<div class="card">«${esc(type)}» ем тури рацион рўйхатидан ўчирилади. Бу амал ем бўйича харид ёзувларига тегмайди.</div>`,
+    `<button class="btn danger" id="rdel_ok">Ўчириш</button>`);
+  $('#rdel_ok').onclick=()=>{
+    const ration={...(S.settings.ration||{})};delete ration[type];
+    const units={...(S.settings.units||{})};delete units[type];
+    const customFeeds=(S.settings.customFeeds||[]).filter(x=>x!==type);
+    const rationByAnimal={...(S.settings.rationByAnimal||{})};Object.keys(rationByAnimal).forEach(id=>{const row={...(rationByAnimal[id]||{})};delete row[type];if(Object.keys(row).length)rationByAnimal[id]=row;else delete rationByAnimal[id]});
+    const removedFeeds=[...new Set([...(S.settings.removedFeeds||[]),type])];
+    save($('#rdel_ok'),()=>setSettings({ration,units,rationByAnimal,customFeeds,removedFeeds}));
+  };
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-animal],[data-feed],[data-rec],[data-fsub],[data-csub],[data-rdel],[data-rmode],#addType,#resetAnimalRation,#toggleAnimalCosts,#addAsset,#addSimpleOther'); if(!t)return;
+  if(t.dataset.tab){if(t.dataset.tab==='other'){ui.tab='cost';ui.costSub='other'}else{ui.tab=t.dataset.tab;if(t.dataset.tab==='cost'&&ui.costSub==='other')ui.costSub='treat'}render();window.scrollTo(0,0)}
+  else if(t.id==='toggleAnimalCosts'){ui.animalCostsOpen=!ui.animalCostsOpen;render()}
+  else if(t.dataset.animal)animalDetail(t.dataset.animal);
+  else if(t.dataset.feed){const f=S.feeds.find(x=>x.id===t.dataset.feed);if(f)feedForm(f)}
+  else if(t.dataset.rec){const kind=ui.costSub,col={treat:'treatments',vit:'vitamins',other:'expenses'}[kind];const r=S[col].find(x=>x.id===t.dataset.rec);if(r){if(kind==='other'&&isAssetExpense(r))assetForm(r);else recForm(kind,r)}}
+  else if(t.dataset.fsub){ui.feedSub=t.dataset.fsub;render()}
+  else if(t.dataset.csub){ui.costSub=t.dataset.csub==='other'&&ui.costSub==='other'?'treat':t.dataset.csub;render()}
+  else if(t.dataset.rdel)removeRationType(t.dataset.rdel);
+  else if(t.dataset.rmode){ui.rationAnimalId=t.dataset.rmode==='all'?'all':(S.animals.find(a=>!a.sellDate)?.id||'all');render()}
+  else if(t.id==='resetAnimalRation'){const map={...(S.settings.rationByAnimal||{})};delete map[ui.rationAnimalId];setSettings({rationByAnimal:map}).then(()=>{toast('Умумий рацион қўлланади');render()}).catch(()=>toast('Сақлаб бўлмади'))}
+  else if(t.id==='addType')addTypeForm();
+  else if(t.id==='addAsset')assetForm();
+  else if(t.id==='addSimpleOther')recForm('other');
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='rationAnimalSelect'){ui.rationAnimalId=e.target.value;render();return}
+  const u=e.target.closest('[data-unit]');
+  if(u){
+    const type=u.dataset.unit,old=(S.settings.units||{})[type]||'кг';
+    if(u.value===old)return;
+    if(S.feeds.some(f=>f.type===type)){
+      u.value=old;
+      toast('Бу ем бўйича харид тарихи бор. Ҳисоб бузилмаслиги учун ўлчов бирлигини ўзгартириб бўлмайди.');
+      return;
+    }
+    const units={...(S.settings.units||{}),[type]:u.value};
+    setSettings({units}).then(()=>toast('Ўлчов бирлиги сақланди')).catch(()=>toast('Сақлаб бўлмади'));
+    return;
+  }
+  const i=e.target.closest('[data-ration]'); if(!i)return;
+  if(ui.rationAnimalId==='all'){const ration={...(S.settings.ration||{}),[i.dataset.ration]:num(i.value)};setSettings({ration}).then(()=>toast('Сақланди')).catch(()=>toast('Сақлаб бўлмади'));}
+  else{const rationByAnimal={...(S.settings.rationByAnimal||{})};rationByAnimal[ui.rationAnimalId]={...(rationByAnimal[ui.rationAnimalId]||{}),[i.dataset.ration]:num(i.value)};setSettings({rationByAnimal}).then(()=>toast('Сақланди')).catch(()=>toast('Сақлаб бўлмади'));}
+});
+$('#scrim').onclick=closeSheet; $('#gear').onclick=settingsForm; $('#profileBtn').onclick=()=>{ui.tab='profile';render();window.scrollTo(0,0)};
+$('#languageSelect').addEventListener('change',e=>{ui.lang=e.target.value==='ru'?'ru':'uz';try{localStorage.setItem('moy-ferma-lang',ui.lang)}catch(err){}if(!$('#sheet').hidden)closeSheet();$('#toast').hidden=true;render();applyLanguage();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+/* ---------- standalone browser storage ---------- */
+async function makeLocalRuntime(){
+  // Stable keys: keep old localStorage records and add IndexedDB for larger photo-heavy backups.
+  const key='moy-ferma-local-v1', dbName='moy-ferma-storage-v1', storeName='app';
+  const empty=()=>({animals:[],feeds:[],expenses:[],treatments:[],vitamins:[],settings:{}});
+  let state=empty(), idb=null;
+  const openIDB=()=>new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+    const req=indexedDB.open(dbName,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(storeName))req.result.createObjectStore(storeName)};
+    req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error||new Error('IndexedDB open failed'));
+  });
+  const idbGet=()=>new Promise((resolve,reject)=>{
+    const req=idb.transaction(storeName,'readonly').objectStore(storeName).get('main');
+    req.onsuccess=()=>resolve(req.result||null); req.onerror=()=>reject(req.error);
+  });
+  const idbPut=value=>new Promise((resolve,reject)=>{
+    const tx=idb.transaction(storeName,'readwrite');
+    tx.objectStore(storeName).put(value,'main');
+    tx.oncomplete=()=>resolve(); tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error||new Error('IndexedDB write aborted'));
+  });
+  try{ idb=await openIDB(); }catch(e){ console.warn('IndexedDB ишламади, localStorage ишлатилади:',e); }
+  let loadedIDB=null;
+  if(idb){try{loadedIDB=await idbGet()}catch(e){console.warn('IndexedDB маълумотини ўқиб бўлмади:',e)}}
+  try{
+    const legacy=JSON.parse(localStorage.getItem(key)||'null');
+    if(loadedIDB&&typeof loadedIDB==='object') state={...state,...loadedIDB};
+    else if(legacy&&typeof legacy==='object') state={...state,...legacy};
+    else {
+      const embedded=document.getElementById('moy-ferma-initial-backup');
+      if(embedded){const initial=JSON.parse(embedded.textContent||'{}');if(initial&&typeof initial==='object')state={...state,...initial};}
+    }
+  }catch(e){console.warn('Аввалги маълумотларни ўқиб бўлмади:',e)}
+  for(const k of ['animals','feeds','expenses','treatments','vitamins']) if(!Array.isArray(state[k])) state[k]=[];
+  state.settings={...(state.settings||{})};
+  const loadedPrevious=['animals','feeds','expenses','treatments','vitamins'].some(k=>state[k].length>0);
+  if(!loadedPrevious&&!state.settings.demoDataInitialized){
+    const buy=new Date();buy.setDate(buy.getDate()-6);
+    const buyDate=buy.getFullYear()+'-'+String(buy.getMonth()+1).padStart(2,'0')+'-'+String(buy.getDate()).padStart(2,'0');
+    const today=new Date();const feedDate=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    state.animals=[{id:'sample-animal-001',name:'Мол1',buyDate,buyPrice:28000000,weights:[]}];
+    state.feeds=[{id:'sample-feed-001',date:feedDate,type:'Шрот',kg:20,unit:'кг',sum:90000,note:'Синов маълумоти'}];
+    state.expenses=[];state.treatments=[];state.vitamins=[];
+    state.settings={...state.settings,plan:12,ration:{...(state.settings.ration||{})},units:{...(state.settings.units||{}),'Шрот':'кг'},customFeeds:[...new Set([...(state.settings.customFeeds||[]),'Шрот'])],removedFeeds:state.settings.removedFeeds||[],demoDataInitialized:true};
+  }
+  const colSubs={},docSubs={};
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const colSnap=k=>({docs:(state[k]||[]).map(d=>({id:d.id,data:()=>copy(d)}))});
+  const docSnap=path=>{const [k,id]=path.split('/');if(k==='settings')return {exists:!!state.settings,data:()=>copy(state.settings)};const d=(state[k]||[]).find(x=>x.id===id);return {exists:!!d,data:()=>d?copy(d):undefined}};
+  const notify=()=>{Object.entries(colSubs).forEach(([k,list])=>list.slice().forEach(fn=>fn(colSnap(k))));Object.entries(docSubs).forEach(([path,list])=>list.slice().forEach(fn=>fn(docSnap(path))))};
+  const persist=async()=>{
+    // localStorage keeps compatibility with earlier builds; IndexedDB handles larger data/photos.
+    try{localStorage.setItem(key,JSON.stringify(state))}catch(e){console.warn('localStorage ёзилмади:',e)}
+    if(idb){try{await idbPut(copy(state))}catch(e){console.warn('IndexedDB ёзилмади:',e)}}
+    notify();
+  };
+  const watch=(bucket,name,fn,makeSnap)=>{(bucket[name]||(bucket[name]=[])).push(fn);fn(makeSnap(name));return ()=>bucket[name]=bucket[name].filter(x=>x!==fn)};
+  const db={
+    collection(k){return {onSnapshot(fn){return watch(colSubs,k,fn,colSnap)},add(body){const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);(state[k]||(state[k]=[])).push({...copy(body),id});return persist().then(()=>({id}))}}},
+    doc(path){return {onSnapshot(fn){return watch(docSubs,path,fn,docSnap)},set(body){const [k,id]=path.split('/');if(k==='settings'){state.settings=copy(body)}else{state[k]=state[k]||[];const i=state[k].findIndex(x=>x.id===id);const d={...copy(body),id};if(i>=0)state[k][i]=d;else state[k].push(d)}return persist()},update(body){const [k,id]=path.split('/');const d=(state[k]||[]).find(x=>x.id===id);if(!d)return Promise.reject(new Error('Record not found'));Object.assign(d,copy(body));return persist()},delete(){const [k,id]=path.split('/');state[k]=(state[k]||[]).filter(x=>x.id!==id);return persist()}}},
+    async replaceBackup(data){const keys=['animals','feeds','expenses','treatments','vitamins'];const next=empty();for(const k of keys)next[k]=copy(data[k]);next.settings={...data.settings};state=next;await persist()}
+  };
+  // Migrate legacy localStorage data into IndexedDB on first launch.
+  await persist();
+  return {db,assets:{async upload(blob){const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)});return {id:data}}},downloads:{async save({filename,data}){const url=URL.createObjectURL(data);const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}}};
+}
+if(!window.claude){
+  const localRuntimePromise=makeLocalRuntime();
+  window.claude={use:async name=>{const localRuntime=await localRuntimePromise;return name==='db'?localRuntime.db:name==='assets'?localRuntime.assets:name==='downloads'?localRuntime.downloads:null}};
+  document.documentElement.setAttribute('data-standalone','true');
+}
+
+/* ---------- boot ---------- */
+(async function boot(){
+  render();
+  const slow=setTimeout(()=>{ui.slow=true;render()},10000);
+  try{ C=window.claude; db=C?await C.use('db'):null; }catch(e){db=null}
+  if(!db){clearTimeout(slow);render();return}
+  try{assets=await C.use('assets')}catch(e){assets=null}
+  try{dl=await C.use('downloads')}catch(e){dl=null}
+  let tireAssetMigrationStarted=false;
+  const maybeMigrateLegacyTireAsset=()=>{
+    const ready=Object.keys(COL).every(x=>ui.loaded[x])&&ui.loaded.settings;
+    if(!ready||tireAssetMigrationStarted||S.settings.assetTireMigrationV1)return;
+    const tire=S.expenses.find(x=>!isAssetExpense(x)&&String(x.name||'').trim()==='Резина'&&+x.qty===2&&+x.price===745000);
+    if(!tire)return;
+    const delivery=S.expenses.find(x=>!isAssetExpense(x)&&x.id!==tire.id&&String(x.name||'').toLowerCase().includes('достав')&&x.date===tire.date&&Math.round(lineSum(x))===150000);
+    if(!delivery)return;
+    tireAssetMigrationStarted=true;
+    const asset={...tire,kind:'asset',purchaseDate:tire.date,useStartDate:tire.date,usefulMonths:120,useEndDate:addMonthsISO(tire.date,120),baseAmount:1490000,extraName:'Доставка',extraAmount:150000,totalCost:1640000,price:1640000};
+    queue(async()=>{
+      await db.doc('expenses/'+tire.id).set(asset);
+      await db.doc('expenses/'+delivery.id).delete();
+      await db.doc('settings/main').set({...S.settings,assetTireMigrationV1:true});
+    }).then(()=>toast('Резина ва доставка 120 ойлик харажатга ўтказилди')).catch(err=>{console.error(err);tireAssetMigrationStarted=false;toast('Резина харажатини янгилаб бўлмади')});
+  };
+  const mark=k=>{ui.loaded[k]=true;if(Object.keys(COL).every(x=>ui.loaded[x])&&ui.loaded.settings){clearTimeout(slow);maybeMigrateLegacyTireAsset()}};
+  Object.keys(COL).forEach(k=>{
+    db.collection(COL[k]).onSnapshot(snap=>{S[k]=snap.docs.map(d=>({id:d.id,...d.data()}));mark(k);render()},err=>{ui.err=err;console.error(k,err);mark(k);render()});
+  });
+  db.doc('settings/main').onSnapshot(snap=>{const d=snap.exists?snap.data():{};S.settings={ration:{},rationByAnimal:{},units:{},removedFeeds:[],plan:12,customFeeds:[],...d};mark('settings');render()},err=>{console.error(err);mark('settings');render()});
+})();
+</script>
+
+</body></html>
