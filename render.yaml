@@ -3,7 +3,7 @@ services:
     name: moy-ferma-miniapp
     runtime: node
     rootDir: Moy_Ferma_Telegram_MiniApp_MoyFermaBot
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     buildCommand: npm install --omit=dev
     startCommand: npm start
@@ -36,5 +36,5 @@ databases:
   - name: moy-ferma-db
     databaseName: moyferma
     user: moyferma
-    plan: 0.1c-256mb
+    plan: free
     region: frankfurt
