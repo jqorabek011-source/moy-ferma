@@ -2,7 +2,7 @@ services:
   - type: web
     name: moy-ferma-miniapp
     runtime: node
-    rootDir: "Moy_Ferma_Telegram_MiniApp_MoyFermaBot (1)"
+    rootDir: Moy_Ferma_Telegram_MiniApp_MoyFermaBot
     plan: 0.5c-512mb
     region: frankfurt
     buildCommand: npm install --omit=dev
