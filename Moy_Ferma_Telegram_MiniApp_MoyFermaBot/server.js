@@ -6,7 +6,7 @@ const { Pool } = require('pg');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { validateInitData, createSessionToken, validateSessionToken, TelegramAuthError } = require('./lib/telegram-auth');
+const { validateInitData, validateTelegramLogin, createSessionToken, validateSessionToken, TelegramAuthError } = require('./lib/telegram-auth');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 3000);
@@ -211,6 +211,35 @@ app.get('/api/health', async (req, res) => {
     res.json({ status: 'ok', app: 'moy-ferma-telegram-miniapp' });
   } catch {
     res.status(503).json({ status: 'database_unavailable' });
+  }
+});
+
+
+ // Website login: verify Telegram's signed Login Widget payload before issuing the shared app session.
+app.post('/api/web-session', async (req, res) => {
+  try {
+    const user = validateTelegramLogin(req.body, BOT_TOKEN, {
+      maxAgeSeconds: Number(process.env.MAX_WEB_LOGIN_AGE_SECONDS || 86400)
+    });
+    await withTransaction(async client => {
+      await client.query(
+        `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
+         VALUES($1,$2,$3,$4,$5,$6,NOW())
+         ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, first_name=EXCLUDED.first_name,
+          last_name=EXCLUDED.last_name, language_code=EXCLUDED.language_code, photo_url=EXCLUDED.photo_url, last_seen_at=NOW()`,
+        [user.id, user.username, user.first_name, user.last_name, user.language_code, user.photo_url]
+      );
+      await logEvent(client, user, {
+        eventKey: `website-login:${user.id}:${req.body.auth_date}`,
+        action: 'login', collection: null, recordId: null, beforeData: null,
+        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
+      });
+    });
+    const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
+    res.json({ user, authenticated: true, access: 'public-edit', sessionToken: session.token, expiresAt: session.expiresAt });
+  } catch (error) {
+    const status = error instanceof TelegramAuthError ? error.status : 500;
+    res.status(status).json({ error: status === 500 ? 'Website authorization configuration error.' : error.message });
   }
 });
 
