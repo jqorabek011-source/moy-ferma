@@ -18,7 +18,7 @@ test('migrates a legacy single-farm database without losing records or history',
   });
   t.after(async () => pool.end());
 
-  await pool.query(\`
+  await pool.query(`
     DROP TABLE IF EXISTS audit_log, app_records, user_roles, farm_members, farms, app_users CASCADE;
 
     CREATE TABLE app_users (
@@ -56,9 +56,9 @@ test('migrates a legacy single-farm database without losing records or history',
       changed_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-  \`);
+  `);
 
-  await pool.query(\`
+  await pool.query(`
     INSERT INTO app_users(telegram_id, username, first_name, last_name, last_seen_at)
     VALUES
       (640102633, 'main_owner', 'Main', 'Owner', '2026-12-23T11:18:43Z'),
@@ -73,15 +73,15 @@ test('migrates a legacy single-farm database without losing records or history',
     INSERT INTO audit_log(event_key, action, collection, record_id, actor_id, actor_name) VALUES
       ('old-login', 'login', NULL, NULL, 640102633, 'Main Owner'),
       ('old-animal', 'create', 'animals', 'animal-1', 640102633, 'Main Owner');
-  \`);
+  `);
 
   const schema = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8');
   await pool.query(schema);
 
-  const data = await pool.query(\`
+  const data = await pool.query(`
     SELECT farm_id::text AS farm_id, collection, COUNT(*)::int AS records
     FROM app_records GROUP BY farm_id, collection ORDER BY collection
-  \`);
+  `);
   assert.equal(data.rows.reduce((sum, row) => sum + row.records, 0), 4);
   assert.ok(data.rows.every(row => row.farm_id === legacyFarmId));
 
@@ -110,11 +110,11 @@ test('migrates a legacy single-farm database without losing records or history',
   assert.equal(history.rows[0].count, 2);
   assert.equal(history.rows[0].scoped, 2);
 
-  const primaryKey = await pool.query(\`
+  const primaryKey = await pool.query(`
     SELECT pg_get_constraintdef(oid) AS definition
     FROM pg_constraint
     WHERE conrelid='app_records'::regclass AND contype='p'
-  \`);
+  `);
   assert.equal(primaryKey.rows[0].definition, 'PRIMARY KEY (farm_id, collection, record_id)');
 
   // Schema startup may run repeatedly; a second run must remain safe and preserve data.
