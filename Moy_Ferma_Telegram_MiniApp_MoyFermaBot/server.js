@@ -6,13 +6,14 @@ const { Pool } = require('pg');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { validateInitData, createSessionToken, validateSessionToken, TelegramAuthError } = require('./lib/telegram-auth');
+const { validateInitData, validateTelegramIdToken, createSessionToken, validateSessionToken, TelegramAuthError } = require('./lib/telegram-auth');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : BOT_TOKEN);
 const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 86400);
+const TELEGRAM_LOGIN_CLIENT_ID = process.env.TELEGRAM_LOGIN_CLIENT_ID || '';
 const ALLOWED_COLLECTIONS = new Set(['animals', 'feeds', 'expenses', 'treatments', 'vitamins']);
 
 if (!BOT_TOKEN && process.env.NODE_ENV === 'production') {
@@ -37,7 +38,7 @@ const pool = new Pool({
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
 app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -214,6 +215,81 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+
+ // Website login: verify Telegram's signed Login Widget payload before issuing the shared app session.
+app.post('/api/web-session', async (req, res) => {
+  try {
+    const user = validateTelegramLogin(req.body, BOT_TOKEN, {
+      maxAgeSeconds: Number(process.env.MAX_WEB_LOGIN_AGE_SECONDS || 86400)
+    });
+    await withTransaction(async client => {
+      await client.query(
+        `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
+         VALUES($1,$2,$3,$4,$5,$6,NOW())
+         ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, first_name=EXCLUDED.first_name,
+          last_name=EXCLUDED.last_name, language_code=EXCLUDED.language_code, photo_url=EXCLUDED.photo_url, last_seen_at=NOW()`,
+        [user.id, user.username, user.first_name, user.last_name, user.language_code, user.photo_url]
+      );
+      await logEvent(client, user, {
+        eventKey: `website-login:${user.id}:${req.body.auth_date}`,
+        action: 'login', collection: null, recordId: null, beforeData: null,
+        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
+      });
+    });
+    const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
+    res.json({ user, authenticated: true, access: 'public-edit', sessionToken: session.token, expiresAt: session.expiresAt });
+  } catch (error) {
+    const status = error instanceof TelegramAuthError ? error.status : 500;
+    res.status(status).json({ error: status === 500 ? 'Website authorization configuration error.' : error.message });
+  }
+});
+
+
+const webLoginNonces = new Map();
+app.get('/api/telegram-login-config', (req, res) => {
+  if (!TELEGRAM_LOGIN_CLIENT_ID) return res.status(503).json({ error: 'Telegram сайтига кириш ҳали созланмаган.' });
+  const now = Date.now();
+  for (const [value, expiry] of webLoginNonces) if (expiry <= now) webLoginNonces.delete(value);
+  const nonce = crypto.randomBytes(32).toString('base64url');
+  webLoginNonces.set(nonce, now + 10 * 60 * 1000);
+  res.json({ clientId: TELEGRAM_LOGIN_CLIENT_ID, nonce });
+});
+
+app.post('/api/telegram-login-session', async (req, res, next) => {
+  try {
+    if (!TELEGRAM_LOGIN_CLIENT_ID) return res.status(503).json({ error: 'Telegram сайтига кириш ҳали созланмаган.' });
+    const nonce = String(req.body?.nonce || '');
+    const expiresAt = webLoginNonces.get(nonce);
+    if (!nonce || !expiresAt || expiresAt <= Date.now()) {
+      return res.status(401).json({ error: 'Кириш тасдиғи муддати ўтган. Қайта уриниб кўринг.' });
+    }
+    webLoginNonces.delete(nonce);
+    const user = await validateTelegramIdToken(req.body?.id_token, {
+      clientId: TELEGRAM_LOGIN_CLIENT_ID,
+      nonce
+    });
+    await withTransaction(async client => {
+      await client.query(
+        `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
+         VALUES($1,$2,$3,$4,$5,$6,NOW())
+         ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, first_name=EXCLUDED.first_name,
+          last_name=EXCLUDED.last_name, language_code=EXCLUDED.language_code, photo_url=EXCLUDED.photo_url, last_seen_at=NOW()`,
+        [user.id, user.username, user.first_name, user.last_name, user.language_code, user.photo_url]
+      );
+      await logEvent(client, user, {
+        eventKey: `website-login:${user.id}:${Date.now()}`,
+        action: 'login', collection: null, recordId: null, beforeData: null,
+        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
+      });
+    });
+    const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
+    res.json({ authenticated: true, sessionToken: session.token, expiresAt: session.expiresAt });
+  } catch (error) {
+    const status = Number(error.status || (error instanceof TelegramAuthError ? error.status : 500));
+    res.status(status).json({ error: status >= 500 ? 'Telegram орқали киришда сервер хатолиги.' : error.message });
+  }
+});
+
 // A valid Telegram session is recorded once for each fresh initData auth_date.
 app.post('/api/session', telegramAuth, async (req, res, next) => {
   try {
@@ -236,6 +312,8 @@ app.post('/api/session', telegramAuth, async (req, res, next) => {
     res.json({ user, authenticated: true, access: 'public-edit', sessionToken: session.token, expiresAt: session.expiresAt });
   } catch (error) { next(error); }
 });
+
+app.get('/api/me', sessionAuth, (req, res) => res.json({ user: req.telegram }));
 
 app.get('/api/records/:collection', sessionAuth, async (req, res, next) => {
   try {

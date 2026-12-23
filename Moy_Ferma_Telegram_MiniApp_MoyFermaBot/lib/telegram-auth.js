@@ -73,6 +73,81 @@ function validateInitData(initData, botToken, options = {}) {
   };
 }
 
+
+/** Validate the signed payload returned by Telegram's website Login Widget. */
+
+let telegramJwksCache = { fetchedAt: 0, keys: [] };
+
+/** Verify a Telegram Login OIDC ID token with Telegram's published JWKS. */
+async function validateTelegramIdToken(idToken, options = {}) {
+  const clientId = String(options.clientId || '');
+  const nonce = String(options.nonce || '');
+  if (!clientId || !nonce) throw new Error('Telegram Login is not configured.');
+  if (typeof idToken !== 'string') throw new TelegramAuthError('Telegram ID token is missing.');
+  const parts = idToken.split('.');
+  if (parts.length !== 3) throw new TelegramAuthError('Telegram ID token is invalid.');
+  let header, claims;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch {
+    throw new TelegramAuthError('Telegram ID token is malformed.');
+  }
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string') {
+    throw new TelegramAuthError('Telegram ID token uses an unsupported signature.');
+  }
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+  if (typeof fetchImpl !== 'function') throw new Error('Server fetch is unavailable.');
+  const nowMs = options.now ?? Date.now();
+  let keys = telegramJwksCache.keys;
+  if (!keys.length || nowMs - telegramJwksCache.fetchedAt > 3600000 || !keys.some(key => key.kid === header.kid)) {
+    let response;
+    try {
+      response = await fetchImpl(options.jwksUrl || 'https://oauth.telegram.org/.well-known/jwks.json', { cache: 'no-store' });
+    } catch {
+      throw Object.assign(new Error('Telegram authentication service is unreachable.'), { status: 502 });
+    }
+    if (!response.ok) throw Object.assign(new Error('Telegram authentication keys could not be loaded.'), { status: 502 });
+    let jwks;
+    try { jwks = await response.json(); } catch { throw Object.assign(new Error('Telegram authentication keys are invalid.'), { status: 502 }); }
+    if (!Array.isArray(jwks.keys)) throw Object.assign(new Error('Telegram authentication keys are invalid.'), { status: 502 });
+    telegramJwksCache = { fetchedAt: nowMs, keys: jwks.keys };
+    keys = jwks.keys;
+  }
+  const jwk = keys.find(key => key.kid === header.kid && key.kty === 'RSA');
+  if (!jwk) throw new TelegramAuthError('Telegram signing key was not found.');
+  let signature, valid;
+  try {
+    const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    signature = Buffer.from(parts[2], 'base64url');
+    valid = crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), publicKey, signature);
+  } catch {
+    throw new TelegramAuthError('Telegram ID token signature is invalid.');
+  }
+  if (!valid) throw new TelegramAuthError('Telegram ID token signature is invalid.');
+  const now = Math.floor(nowMs / 1000);
+  const aud = Array.isArray(claims.aud) ? claims.aud.map(String) : [String(claims.aud || '')];
+  if (claims.iss !== 'https://oauth.telegram.org' || !aud.includes(clientId)) {
+    throw new TelegramAuthError('Telegram ID token was issued for another website.');
+  }
+  if (!Number.isInteger(claims.exp) || claims.exp <= now ||
+      !Number.isInteger(claims.iat) || claims.iat > now + 60 ||
+      claims.nonce !== nonce) {
+    throw new TelegramAuthError('Telegram login expired or its one-time confirmation is invalid.');
+  }
+  const id = String(claims.id ?? '');
+  if (!/^\d+$/.test(id)) throw new TelegramAuthError('Telegram profile information is missing. Enable the profile scope.');
+  const nameParts = String(claims.name || '').trim().split(/\s+/).filter(Boolean);
+  return {
+    id,
+    username: typeof claims.preferred_username === 'string' ? claims.preferred_username : null,
+    first_name: typeof claims.given_name === 'string' ? claims.given_name : (nameParts[0] || ''),
+    last_name: typeof claims.family_name === 'string' ? claims.family_name : nameParts.slice(1).join(' '),
+    language_code: null,
+    photo_url: typeof claims.picture === 'string' ? claims.picture : null
+  };
+}
+
 /** Create a short-lived signed session token after successful Telegram initData validation. */
 function createSessionToken(user, secret, options = {}) {
   if (!secret) throw new Error('SESSION_SECRET is not configured');
@@ -131,4 +206,4 @@ function validateSessionToken(token, secret, options = {}) {
   };
 }
 
-module.exports = { validateInitData, createSessionToken, validateSessionToken, TelegramAuthError };
+module.exports = { validateInitData, validateTelegramIdToken, createSessionToken, validateSessionToken, TelegramAuthError };
