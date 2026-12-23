@@ -143,7 +143,7 @@ function telegramAuth(req, res, next) {
 async function sessionAuth(req, res, next) {
   try {
     const header = req.get('Authorization') || '';
-    const match = header.match(/^Bearer\\s+(.+)$/i);
+    const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) throw new TelegramAuthError('App session is missing. Reopen the Mini App.');
     const result = validateSessionToken(match[1], SESSION_SECRET);
     const farm = await ensureFarmForUser(result.user, result.user.farm_id);
