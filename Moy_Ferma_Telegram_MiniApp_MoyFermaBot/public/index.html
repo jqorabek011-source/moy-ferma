@@ -231,7 +231,18 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
     sessionPromise = (async () => {
       const data = initData();
       const stored = savedToken();
-      if (!data && stored) { sessionToken = stored; return { sessionToken: stored, user: me }; }
+      if (!data && stored) {
+        sessionToken = stored;
+        const response = await fetch('/api/me', { headers: { Authorization: `Bearer ${sessionToken}` }, credentials: 'same-origin', cache: 'no-store' });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.user) {
+          sessionToken = null;
+          try { localStorage.removeItem('moy-ferma-session-token'); } catch (_) {}
+          throw new Error(payload.error || 'Сессия муддати тугади. Сайтга қайта киринг.');
+        }
+        me = payload.user;
+        return { sessionToken: stored, user: me };
+      }
       if (!data) throw new Error('Сайтга кириш учун Telegram орқали тасдиқланг.');
       const response = await fetch('/api/session', {
         method: 'POST',
