@@ -73,6 +73,42 @@ function validateInitData(initData, botToken, options = {}) {
   };
 }
 
+
+/** Validate the signed payload returned by Telegram's website Login Widget. */
+function validateTelegramLogin(data, botToken, options = {}) {
+  if (!botToken) throw new Error('BOT_TOKEN is not configured');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new TelegramAuthError('Telegram login data is missing.');
+  }
+  const suppliedHash = String(data.hash || '');
+  if (!/^[a-f0-9]{64}$/i.test(suppliedHash)) throw new TelegramAuthError('Telegram login signature is missing.');
+  const authDate = Number(data.auth_date);
+  if (!Number.isInteger(authDate) || authDate <= 0) throw new TelegramAuthError('Telegram login date is missing.');
+  const now = Math.floor((options.now ?? Date.now()) / 1000);
+  const maxAge = Number(options.maxAgeSeconds ?? process.env.MAX_WEB_LOGIN_AGE_SECONDS ?? 86400);
+  if (authDate > now + 60 || now - authDate > maxAge) throw new TelegramAuthError('Telegram login has expired. Please sign in again.');
+  const allowed = ['id', 'first_name', 'last_name', 'username', 'photo_url', 'auth_date'];
+  const entries = allowed.filter(key => data[key] !== undefined && data[key] !== null)
+    .map(key => [key, String(data[key])]);
+  const dataCheckString = entries.sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`).join('\n');
+  const secretKey = crypto.createHash('sha256').update(botToken).digest();
+  const calculated = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest();
+  const received = Buffer.from(suppliedHash, 'hex');
+  if (received.length !== calculated.length || !crypto.timingSafeEqual(received, calculated)) {
+    throw new TelegramAuthError('Telegram login signature is invalid.');
+  }
+  if (!/^\d+$/.test(String(data.id || ''))) throw new TelegramAuthError('A Telegram user account is required.');
+  return {
+    id: String(data.id),
+    username: typeof data.username === 'string' ? data.username : null,
+    first_name: typeof data.first_name === 'string' ? data.first_name : '',
+    last_name: typeof data.last_name === 'string' ? data.last_name : '',
+    language_code: null,
+    photo_url: typeof data.photo_url === 'string' ? data.photo_url : null
+  };
+}
+
 /** Create a short-lived signed session token after successful Telegram initData validation. */
 function createSessionToken(user, secret, options = {}) {
   if (!secret) throw new Error('SESSION_SECRET is not configured');
@@ -131,4 +167,4 @@ function validateSessionToken(token, secret, options = {}) {
   };
 }
 
-module.exports = { validateInitData, createSessionToken, validateSessionToken, TelegramAuthError };
+module.exports = { validateInitData, validateTelegramLogin, createSessionToken, validateSessionToken, TelegramAuthError };
