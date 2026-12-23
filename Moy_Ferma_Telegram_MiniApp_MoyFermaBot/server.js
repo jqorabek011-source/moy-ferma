@@ -70,6 +70,7 @@ function safeId(value) {
   return typeof value === 'string' && /^[a-zA-Z0-9._-]{1,120}$/.test(value);
 }
 function actorName(user) {
+  if (user.auth_type === 'guest') return `Веб фойдаланувчиси · ${String(user.guest_id || '').slice(0, 8)}`;
   return [user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.username || `Telegram ${user.id}`;
 }
 function auditSnapshot(data) {
@@ -103,8 +104,8 @@ async function logEvent(client, actor, event) {
   const name = actor ? actorName(actor) : 'Тизим';
   await client.query(
     `INSERT INTO audit_log
-      (event_key, action, collection, record_id, actor_id, actor_username, actor_name, before_data, after_data, changed_fields)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb)
+      (event_key, action, collection, record_id, actor_id, actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb)
      ON CONFLICT (event_key) DO NOTHING`,
     [
       event.eventKey || null,
@@ -113,6 +114,7 @@ async function logEvent(client, actor, event) {
       event.recordId || null,
       actor ? actor.id : null,
       actor ? actor.username : null,
+      event.actorGuestId || (actor && actor.auth_type === 'guest' ? actor.guest_id : null),
       name,
       event.beforeData === undefined || event.beforeData === null ? null : JSON.stringify(auditSnapshot(event.beforeData)),
       event.afterData === undefined || event.afterData === null ? null : JSON.stringify(auditSnapshot(event.afterData)),
@@ -268,6 +270,15 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
       clientId: TELEGRAM_LOGIN_CLIENT_ID,
       nonce
     });
+    let previousGuest = null;
+    const authorization = req.get('Authorization') || '';
+    if (authorization) {
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
+      if (match) {
+        const prior = validateSessionToken(match[1], SESSION_SECRET).user;
+        if (prior.auth_type === 'guest' && prior.guest_id) previousGuest = prior;
+      }
+    }
     await withTransaction(async client => {
       await client.query(
         `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
@@ -278,8 +289,14 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
       );
       await logEvent(client, user, {
         eventKey: `website-login:${user.id}:${Date.now()}`,
-        action: 'login', collection: null, recordId: null, beforeData: null,
-        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
+        action: previousGuest ? 'telegram_link' : 'login',
+        collection: null, recordId: null,
+        actorGuestId: previousGuest ? previousGuest.guest_id : null,
+        beforeData: previousGuest ? { auth_type: 'guest', guest_id: previousGuest.guest_id } : null,
+        afterData: {
+          first_name: user.first_name, last_name: user.last_name, username: user.username,
+          source: 'website', linked_guest_id: previousGuest?.guest_id || null
+        }
       });
     });
     const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
@@ -314,6 +331,31 @@ app.post('/api/session', telegramAuth, async (req, res, next) => {
 });
 
 app.get('/api/me', sessionAuth, (req, res) => res.json({ user: req.telegram }));
+
+// Direct website access: issue a signed, device-specific guest session without Telegram registration.
+app.post('/api/guest-session', async (req, res, next) => {
+  try {
+    const guestId = crypto.randomUUID();
+    const numericId = (9000000000000000000n + BigInt('0x' + crypto.randomBytes(7).toString('hex'))).toString();
+    const user = {
+      id: numericId, guest_id: guestId, auth_type: 'guest',
+      username: null, first_name: 'Веб фойдаланувчи', last_name: '',
+      language_code: null, photo_url: null
+    };
+    await withTransaction(async client => {
+      await logEvent(client, user, {
+        eventKey: `guest-login:${guestId}`,
+        action: 'guest_login', collection: null, recordId: null,
+        beforeData: null,
+        afterData: { auth_type: 'guest', guest_id: guestId, source: 'website' }
+      });
+    });
+    const session = createSessionToken(user, SESSION_SECRET, {
+      ttlSeconds: Number(process.env.GUEST_SESSION_TTL_SECONDS || 30 * 86400)
+    });
+    res.json({ authenticated: true, access: 'guest-edit', user, sessionToken: session.token, expiresAt: session.expiresAt });
+  } catch (error) { next(error); }
+});
 
 app.get('/api/records/:collection', sessionAuth, async (req, res, next) => {
   try {
@@ -439,7 +481,7 @@ app.get('/api/audit', sessionAuth, async (req, res, next) => {
     const limit = Math.max(1, Math.min(500, Number.isFinite(requested) ? Math.floor(requested) : 150));
     const result = await pool.query(
       `SELECT id, action, collection, record_id, actor_id::text AS actor_id,
-              actor_username, actor_name, before_data, after_data, changed_fields, created_at
+              actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields, created_at
        FROM audit_log ORDER BY id DESC LIMIT $1`, [limit]
     );
     res.json(result.rows);
