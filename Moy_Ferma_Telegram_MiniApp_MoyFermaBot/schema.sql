@@ -37,6 +37,23 @@ CREATE TABLE IF NOT EXISTS user_roles (
   PRIMARY KEY (user_key, role)
 );
 
+CREATE TABLE IF NOT EXISTS audit_log (
+  id BIGSERIAL PRIMARY KEY,
+  event_key TEXT UNIQUE,
+  farm_id UUID,
+  action TEXT NOT NULL,
+  collection TEXT,
+  record_id TEXT,
+  actor_id BIGINT,
+  actor_username TEXT,
+  actor_guest_id TEXT,
+  actor_name TEXT,
+  before_data JSONB,
+  after_data JSONB,
+  changed_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS app_records (
   farm_id UUID NOT NULL DEFAULT '11111111-1111-4111-8111-111111111111',
   collection TEXT NOT NULL,
@@ -109,23 +126,6 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS app_records_farm_collection_idx ON app_records(farm_id, collection);
 CREATE INDEX IF NOT EXISTS app_records_collection_idx ON app_records(collection);
-
-CREATE TABLE IF NOT EXISTS audit_log (
-  id BIGSERIAL PRIMARY KEY,
-  event_key TEXT UNIQUE,
-  farm_id UUID,
-  action TEXT NOT NULL,
-  collection TEXT,
-  record_id TEXT,
-  actor_id BIGINT,
-  actor_username TEXT,
-  actor_guest_id TEXT,
-  actor_name TEXT,
-  before_data JSONB,
-  after_data JSONB,
-  changed_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
 
 ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_guest_id TEXT;
 ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS farm_id UUID;
