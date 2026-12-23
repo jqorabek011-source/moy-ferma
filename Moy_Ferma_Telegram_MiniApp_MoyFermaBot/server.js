@@ -313,6 +313,8 @@ app.post('/api/session', telegramAuth, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+app.get('/api/me', sessionAuth, (req, res) => res.json({ user: req.telegram }));
+
 app.get('/api/records/:collection', sessionAuth, async (req, res, next) => {
   try {
     const collection = req.params.collection;
