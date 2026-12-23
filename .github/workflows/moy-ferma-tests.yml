@@ -1,0 +1,21 @@
+name: Moy Ferma checks
+on:
+  push:
+    branches: [responsive-web-layout]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Moy_Ferma_Telegram_MiniApp_MoyFermaBot/**'
+      - '.github/workflows/moy-ferma-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: Moy_Ferma_Telegram_MiniApp_MoyFermaBot
+      - run: node --check server.js && node --check lib/telegram-auth.js && npm test
+        working-directory: Moy_Ferma_Telegram_MiniApp_MoyFermaBot
