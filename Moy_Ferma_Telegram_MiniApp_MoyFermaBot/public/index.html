@@ -147,6 +147,8 @@ input[type=file]{padding:9px}
 
 /* Responsive website and phone presentation, backed by one shared app and database. */
 .view-select{width:auto;min-height:40px;padding:8px 24px 8px 9px;font-size:12px;font-weight:600;border-radius:12px}
+#telegramLoginBtn{min-height:40px;padding:8px 10px;font-size:12px;white-space:nowrap}
+#telegramLoginBtn[hidden]{display:none!important}
 #webLogin{min-height:calc(100dvh - 70px);place-items:center;padding:28px 16px}
 .login-card{width:min(100%,440px);padding:28px 24px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
 .login-card h2{font-size:26px;margin:8px 0}
@@ -184,6 +186,7 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
   body:not(.layout-phone):not(.auth-required) .fab{right:32px;bottom:28px}
 }
 @media(max-width:600px){
+  #telegramLoginBtn{max-width:72px;padding-inline:7px;font-size:10px}
   .top{align-items:center;gap:7px}
   .top h1{font-size:22px}
   .top-actions{gap:5px}
@@ -193,18 +196,7 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
 }
 </style>
 
-<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="viewMode" class="view-select" aria-label="Кўриниш"><option value="auto">Автоматик</option><option value="phone">Телефон</option><option value="desktop">Компьютер</option></select><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
-<section id="webLogin" hidden>
-  <div class="login-card">
-    <div class="login-mark">🐄</div>
-    <h2>Мой Ферма</h2>
-    <p>Ферма маълумотларингизга кириш учун Telegram орқали тасдиқланг.</p>
-    <button class="btn block" id="telegramLoginBtn" type="button" disabled>Telegram орқали кириш</button>
-    <div class="login-widget" aria-live="polite"></div>
-    <small id="loginStatus">Кириш хавфсизлиги Telegram орқали текширилади.</small>
-    <a href="https://t.me/MoyFermaBot" target="_blank" rel="noopener">Telegram ботни очиш</a>
-  </div>
-</section>
+<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="viewMode" class="view-select" aria-label="Кўриниш"><option value="auto">Автоматик</option><option value="phone">Телефон</option><option value="desktop">Компьютер</option></select><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="btn sec2" id="telegramLoginBtn" type="button" hidden disabled>Telegram</button><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
 <main id="view"><div class="empty">Юкланмоқда…</div></main>
 <button class="btn fab" id="fab" hidden></button>
 <nav class="tabs" id="tabs"></nav>
@@ -235,15 +227,22 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
         sessionToken = stored;
         const response = await fetch('/api/me', { headers: { Authorization: `Bearer ${sessionToken}` }, credentials: 'same-origin', cache: 'no-store' });
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.user) {
-          sessionToken = null;
-          try { localStorage.removeItem('moy-ferma-session-token'); } catch (_) {}
-          throw new Error(payload.error || 'Сессия муддати тугади. Сайтга қайта киринг.');
+        if (response.ok && payload.user) {
+          me = payload.user;
+          return { sessionToken: stored, user: me };
         }
-        me = payload.user;
-        return { sessionToken: stored, user: me };
+        sessionToken = null;
+        try { localStorage.removeItem('moy-ferma-session-token'); } catch (_) {}
       }
-      if (!data) throw new Error('Сайтга кириш учун Telegram орқали тасдиқланг.');
+      if (!data) {
+        const response = await fetch('/api/guest-session', { method: 'POST', credentials: 'same-origin', cache: 'no-store' });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.sessionToken || !payload.user) throw new Error(payload.error || 'Сайтга кириш амалга ошмади.');
+        sessionToken = payload.sessionToken;
+        me = payload.user;
+        try { localStorage.setItem('moy-ferma-session-token', sessionToken); } catch (_) {}
+        return payload;
+      }
       const response = await fetch('/api/session', {
         method: 'POST',
         headers: { 'X-Telegram-Init-Data': data },
@@ -273,7 +272,6 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
     if (response.status === 401 && !retried) {
       sessionToken = null;
       try { localStorage.removeItem('moy-ferma-session-token'); } catch (_) {}
-      if (!initData()) throw new Error('Сессия муддати тугади. Сайтга қайта киринг.');
       await exchangeTelegramSession();
       return api(path, options, true);
     }
@@ -362,6 +360,7 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
   };
   window.MoyFermaApi = {
     get me() { return me; },
+    get sessionToken() { return sessionToken; },
     async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); }
   };
   let activeTelegramNonce = null;
@@ -386,8 +385,10 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
         try {
           if (!result?.id_token || !activeTelegramNonce) throw new Error('Telegram тасдиқ токени топилмади.');
           if (status) status.textContent = 'Кириш текширилмоқда…';
+          const loginHeaders = { 'Content-Type': 'application/json' };
+          if (sessionToken) loginHeaders.Authorization = `Bearer ${sessionToken}`;
           const response = await fetch('/api/telegram-login-session', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: loginHeaders,
             credentials: 'same-origin', cache: 'no-store',
             body: JSON.stringify({ id_token: result.id_token, nonce: activeTelegramNonce })
           });
@@ -400,10 +401,16 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
           await prepareTelegramLogin();
         }
       });
+      button.hidden = false;
       button.disabled = false;
-      button.onclick = () => {
-        if (!window.Telegram?.Login?.open) return;
-        window.Telegram.Login.open();
+      button.title = 'Telegram аккаунтни ихтиёрий боғлаш';
+      button.onclick = async () => {
+        try {
+          await exchangeTelegramSession();
+          if (window.Telegram?.Login?.open) window.Telegram.Login.open();
+        } catch (error) {
+          button.title = error.message || 'Telegram киришини очиб бўлмади.';
+        }
       };
       if (status) status.textContent = 'Telegram аккаунтингиз билан хавфсиз киринг.';
     } catch (error) {
@@ -670,13 +677,12 @@ const queue=fn=>{const p=wq.then(fn);wq=p.catch(()=>{});return p};
 function setHead(t,s){$('#title').textContent=t;$('#subtitle').textContent=s||''}
 function render(){
   if(!db){
-    const telegramOpened=!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData);
-    document.body.classList.toggle('auth-required',!telegramOpened);
-    const login=$('#webLogin');if(login)login.hidden=telegramOpened;
-    $('#view').innerHTML=telegramOpened?'<div class="empty">Telegram сессияси текширилмоқда…</div>':'';
+    $('#view').innerHTML='<div class="card empty">Дастурга уланмоқда…</div>';
     applyLanguage();return;
   }
-  document.body.classList.remove('auth-required');const login=$('#webLogin');if(login)login.hidden=true;
+  document.body.classList.remove('auth-required');
+  const loginButton=$('#telegramLoginBtn');
+  if(loginButton && window.MoyFermaApi?.me?.auth_type!=='guest') loginButton.hidden=true;
   const all=Object.keys(COL).every(k=>ui.loaded[k])&&ui.loaded.settings;
   if(!all){$('#view').innerHTML='<div class="empty">Юкланмоқда…'+(ui.slow?'<br><span class="small">Уланиш секин. Интернетни текширинг.</span>':'')+'</div>';applyLanguage();return}
   const R=compute(S,todayIdx());
@@ -891,8 +897,10 @@ function vProfile(R){
   const pct=value=>total>0?(value/total*100):0;
   const maxAnimal=Math.max(1,...R.rows.map(x=>x.total));
   const telegramUser=window.MoyFermaApi?.me||{};
-  const telegramName=[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||'Telegram фойдаланувчиси';
-  let h=`<div class="card"><div class="row"><div class="grow"><div class="name">${esc(telegramName)}</div><div class="small muted">${telegramUser.username?'@'+esc(telegramUser.username)+' · ':''}Telegram ID: ${esc(telegramUser.id||'')}</div></div><button type="button" class="btn sec2" id="auditLogBtn">Тарих логлари</button></div></div><div class="grid2">
+  const guestUser=telegramUser.auth_type==='guest';
+  const telegramName=[telegramUser.first_name,telegramUser.last_name].filter(Boolean).join(' ')||(guestUser?'Веб фойдаланувчи':'Telegram фойдаланувчиси');
+  const accountLabel=guestUser?`Веб ID: ${String(telegramUser.guest_id||'').slice(0,8)}`:`Telegram ID: ${esc(telegramUser.id||'')}`;
+  let h=`<div class="card"><div class="row"><div class="grow"><div class="name">${esc(telegramName)}</div><div class="small muted">${telegramUser.username?'@'+esc(telegramUser.username)+' · ':''}${accountLabel}</div>${guestUser?'<div class="small muted" style="margin-top:4px">Telegram аккаунтни боғлаш ихтиёрий.</div>':''}</div><button type="button" class="btn sec2" id="auditLogBtn">Тарих логлари</button></div></div><div class="grid2">
     <div class="kpi"><div class="l">Жами харажат</div><div class="v num">${fmt(total)} <span class="u">сўм</span></div></div>
     <div class="kpi"><div class="l">Жами сотув</div><div class="v num">${fmt(R.T.sales)} <span class="u">сўм</span></div></div>
     <div class="kpi"><div class="l">Соф фойда</div><div class="v num" style="color:var(--${R.T.profit>=0?'ok':'bad'})">${fmt(R.T.profit)} <span class="u">сўм</span></div></div>
