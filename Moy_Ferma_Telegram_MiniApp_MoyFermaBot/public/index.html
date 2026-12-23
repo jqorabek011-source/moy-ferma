@@ -194,9 +194,47 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
   .lang-select{max-width:92px;padding-inline:6px;font-size:10px}
   .top-actions .icon-btn{width:36px;height:36px}
 }
+
+/* Main website portal: buyer, seller and service-provider entry points. */
+.portal-intro{padding:20px 4px 8px}
+.portal-eyebrow{display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.portal-intro h2{font-size:clamp(25px,4vw,36px);line-height:1.12;margin:9px 0 8px;max-width:760px}
+.portal-intro p{color:var(--muted);font-size:14px;max-width:650px;margin:0}
+.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0 16px}
+.portal-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:218px;padding:20px;text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);cursor:pointer;transition:border-color .15s,transform .15s}
+.portal-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.portal-card.primary{background:var(--soft);border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.portal-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-size:25px}
+.portal-card h3{font-size:19px;font-weight:800}
+.portal-card p{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
+.portal-card .portal-link{margin-top:auto;font-size:13px;font-weight:800;color:var(--accent)}
+.portal-chip{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:var(--bg);color:var(--muted);font-size:11px;font-weight:700}
+.portal-home-footer{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+.portal-note{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.portal-note h3{font-size:15px;margin-bottom:6px}
+.portal-note p{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
+.portal-back{display:inline-flex;align-items:center;gap:8px;margin:4px 0 10px;border:0;background:transparent;color:var(--accent);font-weight:800;padding:8px 0;cursor:pointer}
+.portal-role-head{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.portal-role-head .portal-icon{flex:none}
+.portal-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.portal-kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
+.portal-kpi .l{font-size:12px;color:var(--muted)}
+.portal-kpi .v{font-family:var(--head);font-size:21px;font-weight:800;overflow-wrap:anywhere;margin-top:3px}
+.portal-role-list{display:grid;gap:9px}
+.portal-role-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.portal-role-row:last-child{border-bottom:0}
+.portal-role-row .grow{min-width:0}
+.portal-work-list{display:grid;gap:8px}
+.portal-work-item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.portal-work-item:last-child{border-bottom:0}
+.portal-work-item .small{color:var(--muted)}
+.portal-section-title{font-size:16px;font-weight:800;margin:4px 0 8px}
+.portal-coming{display:flex;align-items:center;gap:10px;padding:14px;border-radius:14px;background:var(--bg);color:var(--muted);font-size:13px}
+@media(max-width:850px){.portal-grid{grid-template-columns:1fr}.portal-card{min-height:174px}.portal-home-footer{grid-template-columns:1fr}.portal-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.portal-intro{padding-top:12px}.portal-card{padding:16px;min-height:154px}.portal-card h3{font-size:17px}.portal-kpis{gap:8px}.portal-kpi{padding:11px}}
 </style>
 
-<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="viewMode" class="view-select" aria-label="Кўриниш"><option value="auto">Автоматик</option><option value="phone">Телефон</option><option value="desktop">Компьютер</option></select><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="btn sec2" id="telegramLoginBtn" type="button" hidden disabled>Telegram</button><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
+<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="viewMode" class="view-select" aria-label="Кўриниш"><option value="auto">Автоматик</option><option value="phone">Телефон</option><option value="desktop">Компьютер</option></select><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="btn sec2" id="telegramLoginBtn" type="button" hidden disabled>Telegram</button><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Шахсий кабинет" title="Шахсий кабинет"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Шахсий кабинет</span></button></div></div>
 <main id="view"><div class="empty">Юкланмоқда…</div></main>
 <button class="btn fab" id="fab" hidden></button>
 <nav class="tabs" id="tabs"></nav>
@@ -361,7 +399,10 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
   window.MoyFermaApi = {
     get me() { return me; },
     get sessionToken() { return sessionToken; },
-    async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); }
+    async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); },
+    async account() { return api('/api/account'); },
+    async saveRole(role, enabled = true) { return api('/api/account/roles', { method: 'POST', body: JSON.stringify({ role, enabled }) }); },
+    async renameFarm(name) { return api('/api/farms/current', { method: 'PATCH', body: JSON.stringify({ name }) }); }
   };
   let activeTelegramNonce = null;
   async function prepareTelegramLogin() {
@@ -556,9 +597,9 @@ const fdate=s=>s?String(s).split('-').reverse().join('.'):'';
 const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 const todayIdx=()=>di(todayStr());
 
-const APP_VERSION='6.4';
+const APP_VERSION='7.0';
 const S={animals:[],feeds:[],expenses:[],treatments:[],vitamins:[],settings:{ration:{},rationByAnimal:{},units:{},removedFeeds:[],plan:12,customFeeds:[]}};
-const ui={tab:'dash',feedSub:'stock',rationAnimalId:'all',costSub:'treat',animalCostsOpen:false,loaded:{},err:null,lang:(()=>{try{return localStorage.getItem('moy-ferma-lang')||'uz'}catch(e){return 'uz'}})()};
+const ui={portalPage:'home',tab:'dash',feedSub:'stock',rationAnimalId:'all',costSub:'treat',animalCostsOpen:false,loaded:{},err:null,lang:(()=>{try{return localStorage.getItem('moy-ferma-lang')||'uz'}catch(e){return 'uz'}})()};
 $('#languageSelect').value=ui.lang;
 let db=null,assets=null,dl=null,C=null;
 const COL={animals:'animals',feeds:'feeds',expenses:'expenses',treatments:'treatments',vitamins:'vitamins'};
@@ -575,7 +616,7 @@ const svg=(p,sz)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const TABS=[['dash','Статистика','dash'],['animals','Мол ва Қўй','livestock'],['feed','Омбор','feed'],['ration','Рацион','feed'],['cost','Харажат','cost'],['other','Бошқа харажатлар','cost']];
 const RU_TEXT={
  'Мой Ферма':'Моя ферма','Тил':'Язык','Созламалар':'Настройки','Статистика':'Статистика','Мол ва Қўй':'Животные','Ем':'Корм','Харажат':'Расходы','Омбор':'Склад','Бошқа харажатлар':'Прочие расходы','Ем харидлари':'Закупки корма','Харажат санаси':'Дата расхода','Суммаси (сўм)':'Сумма (сум)','Харажат номи':'Название расхода','Олинган буюм':'Купленный предмет','Буюм номи':'Название предмета','Миқдори (дона)':'Количество (шт.)','Харид суммаси (жами, сўм)':'Сумма покупки (итого, сум)','Олинган сана':'Дата покупки','Ишлатиш бошланадиган сана':'Дата начала использования','Ишлатиш муддати (ой)':'Срок использования (месяцы)','Қўшимча харажат (ихтиёрий)':'Дополнительные расходы (необязательно)','Қўшимча харажат номи':'Название дополнительных расходов','Қўшимча харажат суммаси (сўм)':'Сумма дополнительных расходов (сум)','Оддий харажат':'Обычный расход','Олинган буюм':'Купленный предмет','Ишлатиш:':'Использование:','Ишлатиш тугайди:':'Использование до:',
- 'Ҳисоб санаси:':'Дата отчёта:','Маълумотлар умумий серверда сақланади ва барча фойдаланувчиларга кўринади.':'Данные сохраняются в браузере этого устройства.',
+ 'Ҳисоб санаси:':'Дата отчёта:','Маълумотлар умумий серверда сақланади ва барча фойдаланувчиларга кўринади.':'Данные фермы сохраняются в общей базе и доступны только её участникам.',
  'Бу дастурни Telegram ичидаги «Мой Ферма» боти орқали очинг. Хавфсиз кириш учун Telegram маълумоти текширилади.':'Откройте приложение через бота «Мой Ферма» внутри Telegram. Данные Telegram проверяются для безопасного входа.',
  'Юкланмоқда…':'Загрузка…','Уланиш секин. Интернетни текширинг.':'Соединение медленное. Проверьте интернет.',
  'Жами таннарх':'Общая себестоимость','1 бошга ўртача:':'В среднем на 1 голову:','Кунига ем:':'Корма в день:',
@@ -686,12 +727,127 @@ function render(){
   const all=Object.keys(COL).every(k=>ui.loaded[k])&&ui.loaded.settings;
   if(!all){$('#view').innerHTML='<div class="empty">Юкланмоқда…'+(ui.slow?'<br><span class="small">Уланиш секин. Интернетни текширинг.</span>':'')+'</div>';applyLanguage();return}
   const R=compute(S,todayIdx());
-  $('#tabs').innerHTML=TABS.map(([k,l,i])=>{const active=k==='other'?(ui.tab==='cost'&&ui.costSub==='other'):k==='cost'?(ui.tab==='cost'&&ui.costSub!=='other'):ui.tab===k;return `<button data-tab="${k}" ${active?'aria-current="page"':''}>${svg(ICON[i])}<span>${l}</span></button>`}).join('');
-  const profileBtn=$('#profileBtn');if(profileBtn)profileBtn.setAttribute('aria-pressed',String(ui.tab==='profile'));
   const fab=$('#fab'); fab.hidden=true;
+  if(ui.portalPage!=='buyer'){
+    $('#tabs').innerHTML='';
+    if(ui.portalPage==='home')vPortalHome(R);
+    else if(ui.portalPage==='cabinet')vCabinet(R);
+    else if(ui.portalPage==='seller')vPortalRole('seller',R);
+    else if(ui.portalPage==='provider')vPortalRole('service_provider',R);
+    else {ui.portalPage='home';vPortalHome(R)}
+    fab.hidden=true;
+    applyLanguage();
+    return;
+  }
+  $('#tabs').innerHTML=TABS.map(([k,l,i])=>{const active=k==='other'?(ui.tab==='cost'&&ui.costSub==='other'):k==='cost'?(ui.tab==='cost'&&ui.costSub!=='other'):ui.tab===k;return `<button data-tab="${k}" ${active?'aria-current="page"':''}>${svg(ICON[i])}<span>${l}</span></button>`}).join('');
+  const profileBtn=$('#profileBtn');if(profileBtn)profileBtn.setAttribute('aria-pressed','false');
   const sc=window.scrollY;
   if(ui.tab==='dash')vDash(R);else if(ui.tab==='animals')vAnimals(R);else if(ui.tab==='feed')vFeed(R);else if(ui.tab==='ration')vRation(R);else if(ui.tab==='cost')vCost(R);else vProfile(R);
+  const current=$('#view').innerHTML;
+  $('#view').innerHTML=`<button type="button" class="portal-back" data-portal="home">← Асосий саҳифа</button><span class="portal-chip">Харидор · ${esc(window.MoyFermaApi?.me?.farm_name||'Моя ферма')}</span>`+current;
   window.scrollTo(0,sc);applyLanguage();
+}
+
+let portalAccount=null,portalAccountLoading=false,portalAccountFailed=false;
+function loadPortalAccount(){
+  if(portalAccount||portalAccountLoading||portalAccountFailed||!window.MoyFermaApi?.account)return;
+  portalAccountLoading=true;
+  window.MoyFermaApi.account().then(data=>{
+    portalAccount=data;portalAccountLoading=false;
+    if(ui.portalPage==='home'||ui.portalPage==='cabinet')render();
+  }).catch(()=>{portalAccountLoading=false;portalAccountFailed=true});
+}
+function vPortalHome(R){
+  setHead('Мой Ферма','Ферма платформаси');
+  $('#fab').hidden=true;
+  loadPortalAccount();
+  const user=window.MoyFermaApi?.me||{};
+  const displayName=[user.first_name,user.last_name].filter(Boolean).join(' ')||(user.auth_type==='guest'?'Хуш келибсиз':'Мой Ферма фойдаланувчиси');
+  const farmName=user.farm_name||'Менинг фермам';
+  $('#view').innerHTML=`
+    <div class="portal-intro">
+      <div class="portal-eyebrow">🐄 Ферма платформаси</div>
+      <h2>Ферма билан боғлиқ барча ишлар — бир жойда</h2>
+      <p>${esc(displayName)}, бу ердан ўз ролингизни танланг. Ҳар бир харидорнинг ўз фермаси бўлади. Сотувчи ва хизмат кўрсатувчилар харидор рухсат берган тартибда уланади.</p>
+    </div>
+    <div class="portal-grid">
+      <button type="button" class="portal-card primary" data-portal="buyer">
+        <div class="portal-icon">🐄</div><span class="portal-chip">Ферма эгаси</span>
+        <h3>Харидор</h3><p>Ўз фермам, моллар, омбор, рацион, сотув ва харажатларни бошқариш.</p>
+        <span class="portal-link">Фермамга кириш →</span>
+      </button>
+      <button type="button" class="portal-card" data-portal="seller">
+        <div class="portal-icon">🛒</div><span class="portal-chip">Маҳсулот ва савдо</span>
+        <h3>Сотувчи</h3><p>Маҳсулот ва ем таклифлари, нархлар, буюртмалар ҳамда харидорлар билан ишлаш.</p>
+        <span class="portal-link">Сотувчи бўлими →</span>
+      </button>
+      <button type="button" class="portal-card" data-portal="provider">
+        <div class="portal-icon">🛠️</div><span class="portal-chip">Хизматлар</span>
+        <h3>Хизмат кўрсатувчи</h3><p>Ветеринария, транспорт, таъмир ва бошқа хизматларни таклиф қилиш.</p>
+        <span class="portal-link">Хизматлар бўлими →</span>
+      </button>
+    </div>
+    <div class="portal-home-footer">
+      <div class="portal-note"><h3>Менинг фермам</h3><p><b>${esc(farmName)}</b><br>Харидор бўлимида барча ферма маълумотлари ва ҳисоб-китобларингиз сақланади.</p><button class="btn sec2" style="margin-top:12px" type="button" data-portal="buyer">Фермамни очиш</button></div>
+      <div class="portal-note"><h3>Ягона тизим</h3><p>Ҳозир барча ишлар сайт орқали бошқарилади. Кейин Telegram, Android ва iOS иловалари шу тизимга уланади.</p></div>
+    </div>`;
+}
+function vPortalRole(role,R){
+  const isSeller=role==='seller',title=isSeller?'Сотувчи':'Хизмат кўрсатувчи';
+  const description=isSeller?'Маҳсулотлар, ем-хашак таклифлари, нархлар ва харидор буюртмаларини бошқариш.':'Ветеринария, транспорт, таъмирлаш ва бошқа хизматларни жойлаштириш ва буюртмаларни қабул қилиш.';
+  const items=isSeller?['Маҳсулотлар каталоги','Нарх ва мавжудлик','Харидор буюртмалари','Савдо тарихи']:['Хизматлар рўйхати','Хизмат ҳудуди ва нархлар','Буюртмалар тақвими','Бажарилган ишлар тарихи'];
+  setHead(title,'Мой Ферма платформаси');
+  $('#fab').hidden=true;$('#tabs').innerHTML='';
+  $('#view').innerHTML=`<button type="button" class="portal-back" data-portal="home">← Асосий саҳифа</button>
+    <div class="portal-role-head"><div class="portal-icon">${isSeller?'🛒':'🛠️'}</div><div><h2>${title}</h2><div class="small muted">${description}</div></div></div>
+    <div class="card"><div class="portal-coming"><span>◷</span><span>Бу бўлим босқичма-босқич ишга туширилади. Ҳозирча сайтдаги асосий ферма бошқаруви тайёр.</span></div>
+      <h3 class="portal-section-title" style="margin-top:16px">Режалаштирилган имкониятлар</h3>
+      ${items.map((x,i)=>`<div class="portal-work-item"><span>${esc(x)}</span><span class="portal-chip">${i===0?'Биринчи босқич':'Кейинроқ'}</span></div>`).join('')}
+      <button type="button" class="btn sec2 block" style="margin-top:14px" data-portal="cabinet">Шахсий кабинетга қайтиш</button>
+    </div>`;
+}
+function vCabinet(R){
+  setHead('Шахсий кабинет','Сизнинг фаолиятингиз ва фермаларингиз');
+  $('#fab').hidden=true;$('#tabs').innerHTML='';
+  loadPortalAccount();
+  const user=window.MoyFermaApi?.me||{};
+  const isGuest=user.auth_type==='guest';
+  const name=[user.first_name,user.last_name].filter(Boolean).join(' ')||(isGuest?'Веб фойдаланувчи':'Фойдаланувчи');
+  const farmName=user.farm_name||'Менинг фермам';
+  const roles=portalAccount?.roles||['buyer'];
+  const rolesMap={buyer:'Харидор',seller:'Сотувчи',service_provider:'Хизмат кўрсатувчи'};
+  const recent=portalAccount?.farms?.length||1;
+  $('#view').innerHTML=`
+    <button type="button" class="portal-back" data-portal="home">← Асосий саҳифа</button>
+    <div class="card"><div class="row"><div class="grow"><div class="name">${esc(name)}</div><div class="small muted">${isGuest?'Веб меҳмон аккаунти':'Telegram аккаунти'} · ${user.username?'@'+esc(user.username):'шахсий кабинет'}</div><div class="small muted" style="margin-top:5px">Ферма: <b>${esc(farmName)}</b></div></div><span class="portal-chip">${isGuest?'Меҳмон':'Фойдаланувчи'}</span></div></div>
+    <div class="portal-kpis">
+      <div class="portal-kpi"><div class="l">Мол ва қўй</div><div class="v">${R.headsNow}</div></div>
+      <div class="portal-kpi"><div class="l">Жами таннарх</div><div class="v">${fmt(R.T.total)}</div></div>
+      <div class="portal-kpi"><div class="l">Сотув</div><div class="v">${fmt(R.T.sales)}</div></div>
+      <div class="portal-kpi"><div class="l">Харажатлар</div><div class="v">${fmt(R.T.feed+R.T.treat+R.T.vit+R.T.other)}</div></div>
+    </div>
+    <div class="card"><h3 class="portal-section-title">Ҳозиргача киритилган маълумотлар</h3>
+      <div class="portal-work-list">
+        <div class="portal-work-item"><span>Мол ва қўй карточкалари</span><b>${S.animals.length}</b></div>
+        <div class="portal-work-item"><span>Омбор / ем харидлари</span><b>${S.feeds.length}</b></div>
+        <div class="portal-work-item"><span>Бошқа харажатлар</span><b>${S.expenses.length}</b></div>
+        <div class="portal-work-item"><span>Даволаш ёзувлари</span><b>${S.treatments.length}</b></div>
+        <div class="portal-work-item"><span>Витамин ёзувлари</span><b>${S.vitamins.length}</b></div>
+      </div>
+    </div>
+    <div class="card"><h3 class="portal-section-title">Менинг фаолиятим</h3>
+      <div class="portal-work-list">
+        <div class="portal-work-item"><div><b>Ферма ҳисоб-китоби</b><div class="small">Моллар, рацион, омбор ва харажатлар</div></div><span class="portal-chip">Сақланган</span></div>
+        <div class="portal-work-item"><div><b>Фермалар сони</b><div class="small">Сизга бириктирилган фермалар</div></div><b>${recent}</b></div>
+        <div class="portal-work-item"><div><b>Тарих журналлари</b><div class="small">Қўшилган ва ўзгартирилган маълумотлар</div></div><button type="button" class="btn sec2" id="cabinetAudit">Кўриш</button></div>
+      </div>
+      <button type="button" class="btn block" style="margin-top:13px" data-portal="buyer">Фермамни очиш</button>
+    </div>
+    <div class="card"><h3 class="portal-section-title">Менинг ролларим</h3>
+      <div class="portal-role-list">${['buyer','seller','service_provider'].map(role=>`<div class="portal-role-row"><div class="grow"><b>${rolesMap[role]}</b><div class="small muted">${role==='buyer'?'Ўз фермасини бошқариш':role==='seller'?'Маҳсулот сотиш ва буюртмалар':'Хизматларни таклиф қилиш'}</div></div>${roles.includes(role)?'<span class="portal-chip">Фаол</span>':`<button type="button" class="btn sec2" data-role-enable="${role}">Қўшиш</button>`}</div>`).join('')}</div>
+    </div>
+    ${isGuest?'<div class="small muted" style="padding:0 4px">Telegram аккаунтини кейинчалик юқоридаги Telegram тугмаси орқали ихтиёрий боғлашингиз мумкин.</div>':''}`;
+  const audit=$('#cabinetAudit');if(audit)audit.onclick=showAuditLogs;
 }
 function costBar(r,max){
   const seg=[['buy',r.buy],['feed',r.feed],['treat',r.treat],['vit',r.vit],['other',r.other]];
@@ -711,7 +867,7 @@ function vDash(R){
    if(R.otherUnallocated>0)alerts.push(['',`Мол ва Қўй фермада бўлмаган санадаги бошқа харажатлар мол таннархига тақсимланмади: ${fmt(R.otherUnallocated)} сўм`]);
   if(R.headsNow>0&&R.dailyNow===0)alerts.push(['',`Рацион киритилмаган — ем харажати 0. «Рацион» бўлимида кунлик миқдорни киритинг`]);
   h+=alerts.map(([c,t])=>`<div class="alert ${c}">${t}</div>`).join('');
-  h+=`<div class="small muted" style="padding:0 3px">Маълумотлар умумий серверда сақланади ва барча фойдаланувчиларга кўринади.</div>`;
+  h+=`<div class="small muted" style="padding:0 3px">Маълумотлар фақат шу ферма эгаси ва рухсат берилган аъзолар учун очиқ.</div>`;
   h+=`<div class="hero"><div class="l">Жами таннарх</div><div class="v num">${fmt(T.total)} <span style="font-size:15px;font-weight:600">сўм</span></div>
    <div class="r"><span>1 бошга ўртача: <b class="num">${fmt(R.nBought?T.total/R.nBought:0)}</b></span><span>Кунига ем: <b class="num">${fmt(R.dailyNow)}</b></span></div></div>`;
   h+=`<div class="grid2">
@@ -933,7 +1089,7 @@ function vProfile(R){
 async function showAuditLogs(){
   const view=$('#view');
   view.innerHTML=`<div class="sec"><h2>Тарих логлари</h2><button type="button" class="btn sec2" id="auditBack">Профилга қайтиш</button></div><div class="card empty">Тарих юкланмоқда…</div>`;
-  const actionName={login:'Кирди',create:'Янги маълумот қўшди',update:'Маълумотни ўзгартирди',delete:'Маълумотни ўчирди',seed:'Бошланғич маълумот'};
+  const actionName={login:'Кирди',guest_login:'Сайтга меҳмон сифатида кирди',telegram_link:'Telegram аккаунтини боғлади',create:'Янги маълумот қўшди',update:'Маълумотни ўзгартирди',delete:'Маълумотни ўчирди',seed:'Бошланғич маълумот'};
   const collectionName={animals:'Мол ва Қўй',feeds:'Омбор / ем хариди',expenses:'Бошқа харажатлар',treatments:'Даволаш',vitamins:'Витамин',settings:'Созламалар'};
   const fieldName={name:'Номи',buyDate:'Олинган сана',buyPrice:'Харид нархи',date:'Сана',qty:'Миқдор',price:'Нархи',sum:'Сумма',kg:'Кг',sellDate:'Сотилган сана',sellPrice:'Сотув нархи',useStartDate:'Ишлатиш бошланиши',useEndDate:'Ишлатиш тугаши',usefulMonths:'Ишлатиш ойи',baseAmount:'Асосий қиймат',extraAmount:'Қўшимча харажат',extraName:'Қўшимча харажат номи',type:'Тури',reason:'Сабаб',note:'Изоҳ',ration:'Рацион',plan:'Режа'};
   const safeValue=value=>{
@@ -956,7 +1112,7 @@ async function showAuditLogs(){
   }catch(error){
     view.innerHTML=`<div class="card"><div class="name">Тарихни очиб бўлмади</div><div class="small muted">${esc(error.message||'Хатолик')}</div></div><button type="button" class="btn sec2" id="auditBack">Профилга қайтиш</button>`;
   }
-  const back=$('#auditBack'); if(back)back.onclick=()=>{ui.tab='profile';render()};
+  const back=$('#auditBack'); if(back)back.onclick=()=>{ui.portalPage='cabinet';render()};
   applyLanguage(view);
 }
 
@@ -1252,8 +1408,17 @@ function removeRationType(type){
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-animal],[data-feed],[data-rec],[data-fsub],[data-csub],[data-rdel],[data-rmode],#addType,#resetAnimalRation,#toggleAnimalCosts,#addAsset,#addSimpleOther'); if(!t)return;
-  if(t.dataset.tab){if(t.dataset.tab==='other'){ui.tab='cost';ui.costSub='other'}else{ui.tab=t.dataset.tab;if(t.dataset.tab==='cost'&&ui.costSub==='other')ui.costSub='treat'}render();window.scrollTo(0,0)}
+  const t=e.target.closest('[data-portal],[data-role-enable],[data-tab],[data-animal],[data-feed],[data-rec],[data-fsub],[data-csub],[data-rdel],[data-rmode],#addType,#resetAnimalRation,#toggleAnimalCosts,#addAsset,#addSimpleOther'); if(!t)return;
+  if(t.dataset.portal){
+    if(t.dataset.portal==='seller'||t.dataset.portal==='provider'){
+      const role=t.dataset.portal==='seller'?'seller':'service_provider';
+      window.MoyFermaApi.saveRole(role,true).then(data=>{portalAccount={...(portalAccount||{}),roles:data.roles};ui.portalPage=t.dataset.portal;render();window.scrollTo(0,0)}).catch(()=>toast('Ролни сақлаб бўлмади'));
+    }else{ui.portalPage=t.dataset.portal;if(t.dataset.portal==='buyer')ui.tab='dash';render();window.scrollTo(0,0)}
+  }
+  else if(t.dataset.roleEnable){
+    window.MoyFermaApi.saveRole(t.dataset.roleEnable,true).then(data=>{portalAccount={...(portalAccount||{}),roles:data.roles};render()}).catch(()=>toast('Ролни қўшиб бўлмади'));
+  }
+  else if(t.dataset.tab){if(t.dataset.tab==='other'){ui.tab='cost';ui.costSub='other'}else{ui.tab=t.dataset.tab;if(t.dataset.tab==='cost'&&ui.costSub==='other')ui.costSub='treat'}render();window.scrollTo(0,0)}
   else if(t.id==='toggleAnimalCosts'){ui.animalCostsOpen=!ui.animalCostsOpen;render()}
   else if(t.dataset.animal)animalDetail(t.dataset.animal);
   else if(t.dataset.feed){const f=S.feeds.find(x=>x.id===t.dataset.feed);if(f)feedForm(f)}
@@ -1286,7 +1451,7 @@ document.addEventListener('change',e=>{
   if(ui.rationAnimalId==='all'){const ration={...(S.settings.ration||{}),[i.dataset.ration]:num(i.value)};setSettings({ration}).then(()=>toast('Сақланди')).catch(()=>toast('Сақлаб бўлмади'));}
   else{const rationByAnimal={...(S.settings.rationByAnimal||{})};rationByAnimal[ui.rationAnimalId]={...(rationByAnimal[ui.rationAnimalId]||{}),[i.dataset.ration]:num(i.value)};setSettings({rationByAnimal}).then(()=>toast('Сақланди')).catch(()=>toast('Сақлаб бўлмади'));}
 });
-$('#scrim').onclick=closeSheet; $('#gear').onclick=settingsForm; $('#profileBtn').onclick=()=>{ui.tab='profile';render();window.scrollTo(0,0)};
+$('#scrim').onclick=closeSheet; $('#gear').onclick=settingsForm; $('#profileBtn').onclick=()=>{ui.portalPage='cabinet';render();window.scrollTo(0,0)};
 const viewMode=$('#viewMode');
 const savedView=(()=>{try{return localStorage.getItem('moy-ferma-view')||'auto'}catch(e){return 'auto'}})();
 if(viewMode){viewMode.value=['auto','phone','desktop'].includes(savedView)?savedView:'auto';document.body.classList.toggle('layout-phone',viewMode.value==='phone');document.body.classList.toggle('layout-desktop',viewMode.value==='desktop');}

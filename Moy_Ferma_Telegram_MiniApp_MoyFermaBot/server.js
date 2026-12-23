@@ -14,6 +14,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : BOT_TOKEN);
 const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 86400);
 const TELEGRAM_LOGIN_CLIENT_ID = process.env.TELEGRAM_LOGIN_CLIENT_ID || '';
+const LEGACY_FARM_ID = '11111111-1111-4111-8111-111111111111';
 const ALLOWED_COLLECTIONS = new Set(['animals', 'feeds', 'expenses', 'treatments', 'vitamins']);
 
 if (!BOT_TOKEN && process.env.NODE_ENV === 'production') {
@@ -104,11 +105,12 @@ async function logEvent(client, actor, event) {
   const name = actor ? actorName(actor) : 'Тизим';
   await client.query(
     `INSERT INTO audit_log
-      (event_key, action, collection, record_id, actor_id, actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb)
+      (event_key, farm_id, action, collection, record_id, actor_id, actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb)
      ON CONFLICT (event_key) DO NOTHING`,
     [
       event.eventKey || null,
+      event.farmId || (actor && actor.farm_id) || null,
       event.action,
       event.collection || null,
       event.recordId || null,
@@ -138,16 +140,19 @@ function telegramAuth(req, res, next) {
   }
 }
 
-function sessionAuth(req, res, next) {
+async function sessionAuth(req, res, next) {
   try {
     const header = req.get('Authorization') || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
     if (!match) throw new TelegramAuthError('App session is missing. Reopen the Mini App.');
     const result = validateSessionToken(match[1], SESSION_SECRET);
-    req.telegram = result.user;
+    const farm = await ensureFarmForUser(result.user, result.user.farm_id);
+    req.telegram = { ...result.user, farm_id: farm.id, farm_name: farm.name };
+    req.farmId = farm.id;
     next();
   } catch (error) {
-    const status = error instanceof TelegramAuthError ? error.status : 500;
+    const status = error instanceof TelegramAuthError ? error.status : Number(error.status || 500);
+    if (status >= 500) console.error('Session/farm resolution error:', error.message);
     res.status(status).json({ error: status === 500 ? 'Server session configuration error.' : error.message });
   }
 }
@@ -165,6 +170,55 @@ async function withTransaction(work) {
   } finally {
     client.release();
   }
+}
+
+function userKey(user) {
+  if (user?.auth_type === 'guest' && user.guest_id) return `guest:${user.guest_id}`;
+  return `telegram:${String(user?.id || '')}`;
+}
+
+async function ensureFarmForUser(user, preferredFarmId = null) {
+  const key = userKey(user);
+  return withTransaction(async client => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
+    let result = null;
+    if (preferredFarmId) {
+      result = await client.query(
+        `SELECT f.id, f.name, fm.role
+         FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+         WHERE fm.user_key=$1 AND f.id=$2 LIMIT 1`, [key, preferredFarmId]
+      );
+    }
+    if (!result?.rowCount) {
+      result = await client.query(
+        `SELECT f.id, f.name, fm.role
+         FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+         WHERE fm.user_key=$1
+         ORDER BY fm.created_at DESC LIMIT 1`, [key]
+      );
+    }
+    if (result.rowCount) {
+      await client.query(
+        `INSERT INTO user_roles(user_key,role) VALUES($1,'buyer') ON CONFLICT(user_key,role) DO NOTHING`,
+        [key]
+      );
+      return result.rows[0];
+    }
+
+    const id = crypto.randomUUID();
+    const firstName = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim();
+    const name = firstName ? `${firstName} фермаси` : 'Менинг фермам';
+    await client.query('INSERT INTO farms(id,name,owner_key,created_by) VALUES($1,$2,$3,$3)', [id, name, key]);
+    await client.query(
+      'INSERT INTO farm_members(farm_id,user_key,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+      [id, key, 'owner']
+    );
+    await client.query(
+      `INSERT INTO user_roles(user_key,role) VALUES($1,'buyer') ON CONFLICT(user_key,role) DO NOTHING`,
+      [key]
+    );
+    return { id, name, role: 'owner' };
+  });
 }
 
 async function ensureSchema() {
@@ -194,6 +248,7 @@ async function seedDatabaseIfEmpty() {
           [collection, id, JSON.stringify(data)]
         );
         await logEvent(client, null, {
+          farmId: LEGACY_FARM_ID,
           action: 'seed', collection, recordId: id, beforeData: null, afterData: data,
           changedFields: Object.keys(data).map(field => ({ field, old: null, new: field === 'photo' ? '[расм бор]' : data[field] }))
         });
@@ -204,7 +259,7 @@ async function seedDatabaseIfEmpty() {
       `INSERT INTO app_records(collection, record_id, data) VALUES('settings','main',$1::jsonb)
        ON CONFLICT (collection, record_id) DO NOTHING`, [JSON.stringify(settings)]
     );
-    await logEvent(client, null, { action: 'seed', collection: 'settings', recordId: 'main', beforeData: null, afterData: settings });
+    await logEvent(client, null, { farmId: LEGACY_FARM_ID, action: 'seed', collection: 'settings', recordId: 'main', beforeData: null, afterData: settings });
   });
 }
 
@@ -219,34 +274,6 @@ app.get('/api/health', async (req, res) => {
 
 
  // Website login: verify Telegram's signed Login Widget payload before issuing the shared app session.
-app.post('/api/web-session', async (req, res) => {
-  try {
-    const user = validateTelegramLogin(req.body, BOT_TOKEN, {
-      maxAgeSeconds: Number(process.env.MAX_WEB_LOGIN_AGE_SECONDS || 86400)
-    });
-    await withTransaction(async client => {
-      await client.query(
-        `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
-         VALUES($1,$2,$3,$4,$5,$6,NOW())
-         ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, first_name=EXCLUDED.first_name,
-          last_name=EXCLUDED.last_name, language_code=EXCLUDED.language_code, photo_url=EXCLUDED.photo_url, last_seen_at=NOW()`,
-        [user.id, user.username, user.first_name, user.last_name, user.language_code, user.photo_url]
-      );
-      await logEvent(client, user, {
-        eventKey: `website-login:${user.id}:${req.body.auth_date}`,
-        action: 'login', collection: null, recordId: null, beforeData: null,
-        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
-      });
-    });
-    const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
-    res.json({ user, authenticated: true, access: 'public-edit', sessionToken: session.token, expiresAt: session.expiresAt });
-  } catch (error) {
-    const status = error instanceof TelegramAuthError ? error.status : 500;
-    res.status(status).json({ error: status === 500 ? 'Website authorization configuration error.' : error.message });
-  }
-});
-
-
 const webLoginNonces = new Map();
 app.get('/api/telegram-login-config', (req, res) => {
   if (!TELEGRAM_LOGIN_CLIENT_ID) return res.status(503).json({ error: 'Telegram сайтига кириш ҳали созланмаган.' });
@@ -266,19 +293,40 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
       return res.status(401).json({ error: 'Кириш тасдиғи муддати ўтган. Қайта уриниб кўринг.' });
     }
     webLoginNonces.delete(nonce);
-    const user = await validateTelegramIdToken(req.body?.id_token, {
+    const verifiedUser = await validateTelegramIdToken(req.body?.id_token, {
       clientId: TELEGRAM_LOGIN_CLIENT_ID,
       nonce
     });
+    const accountFarm = await ensureFarmForUser(verifiedUser);
+    let activeFarm = accountFarm;
     let previousGuest = null;
     const authorization = req.get('Authorization') || '';
     if (authorization) {
       const match = authorization.match(/^Bearer\s+(.+)$/i);
       if (match) {
         const prior = validateSessionToken(match[1], SESSION_SECRET).user;
-        if (prior.auth_type === 'guest' && prior.guest_id) previousGuest = prior;
+        if (prior.auth_type === 'guest' && prior.guest_id) {
+          previousGuest = prior;
+          const guestFarmResult = await pool.query(
+            `SELECT f.id, f.name
+             FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+             WHERE fm.user_key=$1 ORDER BY fm.created_at DESC LIMIT 1`, [userKey(prior)]
+          );
+          if (guestFarmResult.rowCount) {
+            const guestFarm = guestFarmResult.rows[0];
+            const hasData = await pool.query('SELECT 1 FROM app_records WHERE farm_id=$1 LIMIT 1', [guestFarm.id]);
+            if (hasData.rowCount) {
+              await pool.query(
+                'INSERT INTO farm_members(farm_id,user_key,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+                [guestFarm.id, userKey(verifiedUser), 'owner']
+              );
+              activeFarm = guestFarm;
+            }
+          }
+        }
       }
     }
+    const user = { ...verifiedUser, farm_id: activeFarm.id, farm_name: activeFarm.name };
     await withTransaction(async client => {
       await client.query(
         `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
@@ -289,6 +337,7 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
       );
       await logEvent(client, user, {
         eventKey: `website-login:${user.id}:${Date.now()}`,
+        farmId: activeFarm.id,
         action: previousGuest ? 'telegram_link' : 'login',
         collection: null, recordId: null,
         actorGuestId: previousGuest ? previousGuest.guest_id : null,
@@ -300,7 +349,7 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
       });
     });
     const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
-    res.json({ authenticated: true, sessionToken: session.token, expiresAt: session.expiresAt });
+    res.json({ authenticated: true, user, sessionToken: session.token, expiresAt: session.expiresAt });
   } catch (error) {
     const status = Number(error.status || (error instanceof TelegramAuthError ? error.status : 500));
     res.status(status).json({ error: status >= 500 ? 'Telegram орқали киришда сервер хатолиги.' : error.message });
@@ -310,7 +359,9 @@ app.post('/api/telegram-login-session', async (req, res, next) => {
 // A valid Telegram session is recorded once for each fresh initData auth_date.
 app.post('/api/session', telegramAuth, async (req, res, next) => {
   try {
-    const user = req.telegram;
+    const verifiedUser = req.telegram;
+    const farm = await ensureFarmForUser(verifiedUser, verifiedUser.farm_id);
+    const user = { ...verifiedUser, farm_id: farm.id, farm_name: farm.name };
     await withTransaction(async client => {
       await client.query(
         `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
@@ -321,6 +372,7 @@ app.post('/api/session', telegramAuth, async (req, res, next) => {
       );
       await logEvent(client, user, {
         eventKey: `login:${user.id}:${req.telegramAuthDate}`,
+        farmId: farm.id,
         action: 'login', collection: null, recordId: null, beforeData: null,
         afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, language_code: user.language_code }
       });
@@ -332,19 +384,70 @@ app.post('/api/session', telegramAuth, async (req, res, next) => {
 
 app.get('/api/me', sessionAuth, (req, res) => res.json({ user: req.telegram }));
 
+app.get('/api/account', sessionAuth, async (req, res, next) => {
+  try {
+    const key = userKey(req.telegram);
+    const [roles, farms] = await Promise.all([
+      pool.query('SELECT role, profile FROM user_roles WHERE user_key=$1 ORDER BY role', [key]),
+      pool.query(
+        `SELECT f.id, f.name, fm.role
+         FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+         WHERE fm.user_key=$1 ORDER BY fm.created_at DESC`, [key]
+      )
+    ]);
+    res.json({ user: req.telegram, roles: roles.rows.map(row => row.role), farms: farms.rows, currentFarmId: req.farmId });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/account/roles', sessionAuth, async (req, res, next) => {
+  try {
+    const allowed = new Set(['buyer','seller','service_provider']);
+    const role = String(req.body?.role || '');
+    const enabled = req.body?.enabled !== false;
+    if (!allowed.has(role)) return res.status(400).json({ error: 'Unknown platform role.' });
+    const key = userKey(req.telegram);
+    if (role === 'buyer' && !enabled) return res.status(400).json({ error: 'Buyer role is required for a farm owner.' });
+    if (enabled) {
+      await pool.query('INSERT INTO user_roles(user_key,role) VALUES($1,$2) ON CONFLICT(user_key,role) DO NOTHING', [key, role]);
+    } else {
+      await pool.query('DELETE FROM user_roles WHERE user_key=$1 AND role=$2', [key, role]);
+    }
+    const result = await pool.query('SELECT role FROM user_roles WHERE user_key=$1 ORDER BY role', [key]);
+    res.json({ roles: result.rows.map(row => row.role) });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/farms/current', sessionAuth, async (req, res, next) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    if (!name || name.length > 80) return res.status(400).json({ error: 'Ферма номи 1–80 белги бўлиши керак.' });
+    const member = await pool.query('SELECT role FROM farm_members WHERE farm_id=$1 AND user_key=$2', [req.farmId, userKey(req.telegram)]);
+    if (!member.rowCount || !['owner','admin'].includes(member.rows[0].role)) {
+      return res.status(403).json({ error: 'Ферма номини фақат эгаси ўзгартира олади.' });
+    }
+    await pool.query('UPDATE farms SET name=$2, updated_at=NOW() WHERE id=$1', [req.farmId, name]);
+    res.json({ id: req.farmId, name });
+  } catch (error) { next(error); }
+});
+
+
+
 // Direct website access: issue a signed, device-specific guest session without Telegram registration.
 app.post('/api/guest-session', async (req, res, next) => {
   try {
     const guestId = crypto.randomUUID();
     const numericId = (9000000000000000000n + BigInt('0x' + crypto.randomBytes(7).toString('hex'))).toString();
-    const user = {
+    const verifiedUser = {
       id: numericId, guest_id: guestId, auth_type: 'guest',
       username: null, first_name: 'Веб фойдаланувчи', last_name: '',
       language_code: null, photo_url: null
     };
+    const farm = await ensureFarmForUser(verifiedUser);
+    const user = { ...verifiedUser, farm_id: farm.id, farm_name: farm.name };
     await withTransaction(async client => {
       await logEvent(client, user, {
         eventKey: `guest-login:${guestId}`,
+        farmId: farm.id,
         action: 'guest_login', collection: null, recordId: null,
         beforeData: null,
         afterData: { auth_type: 'guest', guest_id: guestId, source: 'website' }
@@ -362,7 +465,7 @@ app.get('/api/records/:collection', sessionAuth, async (req, res, next) => {
     const collection = req.params.collection;
     if (!ALLOWED_COLLECTIONS.has(collection)) return res.status(404).json({ error: 'Unknown collection.' });
     const result = await pool.query(
-      'SELECT record_id AS id, data FROM app_records WHERE collection=$1 ORDER BY created_at ASC', [collection]
+      'SELECT record_id AS id, data FROM app_records WHERE farm_id=$1 AND collection=$2 ORDER BY created_at ASC', [req.farmId, collection]
     );
     res.json(result.rows.map(row => ({ id: row.id, ...row.data })));
   } catch (error) { next(error); }
@@ -378,8 +481,8 @@ app.post('/api/records/:collection', sessionAuth, async (req, res, next) => {
     delete data.id;
     await withTransaction(async client => {
       await client.query(
-        'INSERT INTO app_records(collection, record_id, data, updated_by) VALUES($1,$2,$3::jsonb,$4)',
-        [collection, id, JSON.stringify(data), req.telegram.id]
+        'INSERT INTO app_records(farm_id, collection, record_id, data, updated_by) VALUES($1,$2,$3,$4::jsonb,$5)',
+        [req.farmId, collection, id, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: 'create', collection, recordId: id, beforeData: null, afterData: data });
     });
@@ -395,12 +498,12 @@ app.put('/api/records/:collection/:id', sessionAuth, async (req, res, next) => {
     const data = { ...req.body };
     delete data.id;
     const outcome = await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       const beforeData = prior.rowCount ? prior.rows[0].data : null;
       await client.query(
-        `INSERT INTO app_records(collection, record_id, data, updated_by) VALUES($1,$2,$3::jsonb,$4)
-         ON CONFLICT(collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
-        [collection, id, JSON.stringify(data), req.telegram.id]
+        `INSERT INTO app_records(farm_id, collection, record_id, data, updated_by) VALUES($1,$2,$3,$4::jsonb,$5)
+         ON CONFLICT(farm_id,collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
+        [req.farmId, collection, id, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: beforeData ? 'update' : 'create', collection, recordId: id, beforeData, afterData: data });
       return beforeData ? 'updated' : 'created';
@@ -415,14 +518,14 @@ app.patch('/api/records/:collection/:id', sessionAuth, async (req, res, next) =>
     if (!ALLOWED_COLLECTIONS.has(collection) || !safeId(id)) return res.status(404).json({ error: 'Record not found.' });
     if (!isPlainObject(req.body)) return res.status(400).json({ error: 'A JSON object is required.' });
     await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       if (!prior.rowCount) throw Object.assign(new Error('Record not found.'), { status: 404 });
       const beforeData = prior.rows[0].data;
       const afterData = { ...beforeData, ...req.body };
       delete afterData.id;
       await client.query(
-        'UPDATE app_records SET data=$3::jsonb, updated_at=NOW(), updated_by=$4 WHERE collection=$1 AND record_id=$2',
-        [collection, id, JSON.stringify(afterData), req.telegram.id]
+        'UPDATE app_records SET data=$4::jsonb, updated_at=NOW(), updated_by=$5 WHERE farm_id=$1 AND collection=$2 AND record_id=$3',
+        [req.farmId, collection, id, JSON.stringify(afterData), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: 'update', collection, recordId: id, beforeData, afterData });
     });
@@ -435,10 +538,10 @@ app.delete('/api/records/:collection/:id', sessionAuth, async (req, res, next) =
     const { collection, id } = req.params;
     if (!ALLOWED_COLLECTIONS.has(collection) || !safeId(id)) return res.status(404).json({ error: 'Record not found.' });
     await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       if (!prior.rowCount) return;
       const beforeData = prior.rows[0].data;
-      await client.query('DELETE FROM app_records WHERE collection=$1 AND record_id=$2', [collection, id]);
+      await client.query('DELETE FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3', [req.farmId, collection, id]);
       await logEvent(client, req.telegram, { action: 'delete', collection, recordId: id, beforeData, afterData: null });
     });
     res.json({ id, status: 'deleted' });
@@ -447,7 +550,7 @@ app.delete('/api/records/:collection/:id', sessionAuth, async (req, res, next) =
 
 app.get('/api/settings', sessionAuth, async (req, res, next) => {
   try {
-    const result = await pool.query("SELECT data FROM app_records WHERE collection='settings' AND record_id='main'");
+    const result = await pool.query("SELECT data FROM app_records WHERE farm_id=$1 AND collection='settings' AND record_id='main'", [req.farmId]);
     res.json({ exists: !!result.rowCount, data: result.rowCount ? result.rows[0].data : {} });
   } catch (error) { next(error); }
 });
@@ -457,12 +560,12 @@ app.put('/api/settings', sessionAuth, async (req, res, next) => {
     if (!isPlainObject(req.body)) return res.status(400).json({ error: 'A JSON object is required.' });
     const data = { ...req.body };
     await withTransaction(async client => {
-      const prior = await client.query("SELECT data FROM app_records WHERE collection='settings' AND record_id='main' FOR UPDATE");
+      const prior = await client.query("SELECT data FROM app_records WHERE farm_id=$1 AND collection='settings' AND record_id='main' FOR UPDATE", [req.farmId]);
       const beforeData = prior.rowCount ? prior.rows[0].data : null;
       await client.query(
-        `INSERT INTO app_records(collection,record_id,data,updated_by) VALUES('settings','main',$1::jsonb,$2)
-         ON CONFLICT(collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
-        [JSON.stringify(data), req.telegram.id]
+        `INSERT INTO app_records(farm_id,collection,record_id,data,updated_by) VALUES($1,'settings','main',$2::jsonb,$3)
+         ON CONFLICT(farm_id,collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
+        [req.farmId, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: beforeData ? 'update' : 'create', collection: 'settings', recordId: 'main', beforeData, afterData: data });
     });
@@ -482,7 +585,7 @@ app.get('/api/audit', sessionAuth, async (req, res, next) => {
     const result = await pool.query(
       `SELECT id, action, collection, record_id, actor_id::text AS actor_id,
               actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields, created_at
-       FROM audit_log ORDER BY id DESC LIMIT $1`, [limit]
+       FROM audit_log WHERE farm_id=$1 ORDER BY id DESC LIMIT $2`, [req.farmId, limit]
     );
     res.json(result.rows);
   } catch (error) { next(error); }
