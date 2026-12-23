@@ -204,7 +204,8 @@ function validateSessionToken(token, secret, options = {}) {
       language_code: typeof user.language_code === 'string' ? user.language_code : null,
       photo_url: typeof user.photo_url === 'string' ? user.photo_url : null,
       auth_type: user.auth_type === 'guest' ? 'guest' : 'telegram',
-      guest_id: typeof user.guest_id === 'string' ? user.guest_id : null
+      guest_id: typeof user.guest_id === 'string' ? user.guest_id : null,
+      farm_id: typeof user.farm_id === 'string' ? user.farm_id : null
     },
     issuedAt: payload.iat,
     expiresAt: payload.exp
