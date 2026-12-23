@@ -163,7 +163,9 @@ function createSessionToken(user, secret, options = {}) {
       first_name: typeof user.first_name === 'string' ? user.first_name : '',
       last_name: typeof user.last_name === 'string' ? user.last_name : '',
       language_code: typeof user.language_code === 'string' ? user.language_code : null,
-      photo_url: typeof user.photo_url === 'string' ? user.photo_url : null
+      photo_url: typeof user.photo_url === 'string' ? user.photo_url : null,
+      auth_type: user.auth_type === 'guest' ? 'guest' : 'telegram',
+      guest_id: typeof user.guest_id === 'string' ? user.guest_id : null
     }
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -199,7 +201,9 @@ function validateSessionToken(token, secret, options = {}) {
       first_name: typeof user.first_name === 'string' ? user.first_name : '',
       last_name: typeof user.last_name === 'string' ? user.last_name : '',
       language_code: typeof user.language_code === 'string' ? user.language_code : null,
-      photo_url: typeof user.photo_url === 'string' ? user.photo_url : null
+      photo_url: typeof user.photo_url === 'string' ? user.photo_url : null,
+      auth_type: user.auth_type === 'guest' ? 'guest' : 'telegram',
+      guest_id: typeof user.guest_id === 'string' ? user.guest_id : null
     },
     issuedAt: payload.iat,
     expiresAt: payload.exp

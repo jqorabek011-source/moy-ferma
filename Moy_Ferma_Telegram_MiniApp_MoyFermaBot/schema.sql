@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   record_id TEXT,
   actor_id BIGINT,
   actor_username TEXT,
+  actor_guest_id TEXT,
   actor_name TEXT,
   before_data JSONB,
   after_data JSONB,
@@ -36,5 +37,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor_guest_id TEXT;
+CREATE INDEX IF NOT EXISTS audit_log_guest_idx ON audit_log(actor_guest_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_log_created_at_idx ON audit_log(created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_log_actor_idx ON audit_log(actor_id, created_at DESC);

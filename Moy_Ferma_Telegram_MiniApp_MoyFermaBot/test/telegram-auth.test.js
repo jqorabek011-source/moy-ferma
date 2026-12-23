@@ -105,3 +105,13 @@ test('rejects a Telegram OIDC token with a mismatched nonce', async () => {
   }), TelegramAuthError);
 });
 
+
+test('preserves website guest identity in a signed session token', () => {
+  const now = 1_800_000_000;
+  const user = { id: '9000000000000001234', guest_id: 'guest-uuid-1234', auth_type: 'guest', first_name: 'Веб фойдаланувчи' };
+  const issued = createSessionToken(user, 'test-session-secret', { now: now * 1000, ttlSeconds: 86400 });
+  const result = validateSessionToken(issued.token, 'test-session-secret', { now: (now + 120) * 1000 });
+  assert.equal(result.user.id, user.id);
+  assert.equal(result.user.auth_type, 'guest');
+  assert.equal(result.user.guest_id, user.guest_id);
+});

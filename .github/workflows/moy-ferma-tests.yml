@@ -1,7 +1,7 @@
 name: Moy Ferma checks
 on:
   push:
-    branches: [responsive-web-layout]
+    branches: [responsive-web-layout, guest-web-access]
   pull_request:
     branches: [main]
     paths:
