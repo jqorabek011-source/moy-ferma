@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { validateInitData, createSessionToken, validateSessionToken, TelegramAuthError } = require('../lib/telegram-auth');
+const { validateInitData, validateTelegramIdToken, createSessionToken, validateSessionToken, TelegramAuthError } = require('../lib/telegram-auth');
 
 function signedInitData(botToken, fields) {
   const entries = Object.entries(fields).sort(([a], [b]) => a.localeCompare(b));
@@ -63,3 +63,45 @@ test('rejects an expired session token', () => {
   const issued = createSessionToken({ id: '123' }, 'test-session-secret', { now: now * 1000, ttlSeconds: 300 });
   assert.throws(() => validateSessionToken(issued.token, 'test-session-secret', { now: (now + 301) * 1000 }), /expired/);
 });
+
+function signedOidcToken(privateKey, claims, kid = 'test-key') {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
+  const data = `${header}.${payload}`;
+  const signature = crypto.sign('RSA-SHA256', Buffer.from(data), privateKey).toString('base64url');
+  return `${data}.${signature}`;
+}
+
+test('accepts a valid Telegram OIDC ID token', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' };
+  const now = 1_800_000_000;
+  const nonce = 'one-time-nonce';
+  const token = signedOidcToken(privateKey, {
+    iss: 'https://oauth.telegram.org', aud: '987654321', sub: 'subject',
+    id: 123456789, name: 'Javlon Test', given_name: 'Javlon', family_name: 'Test',
+    preferred_username: 'javlon', nonce, iat: now, exp: now + 300
+  });
+  const user = await validateTelegramIdToken(token, {
+    clientId: '987654321', nonce, now: now * 1000,
+    fetchImpl: async () => ({ ok: true, json: async () => ({ keys: [jwk] }) })
+  });
+  assert.equal(user.id, '123456789');
+  assert.equal(user.first_name, 'Javlon');
+  assert.equal(user.username, 'javlon');
+});
+
+test('rejects a Telegram OIDC token with a mismatched nonce', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'nonce-key', alg: 'RS256', use: 'sig' };
+  const now = 1_800_000_000;
+  const token = signedOidcToken(privateKey, {
+    iss: 'https://oauth.telegram.org', aud: '987654321', id: 123,
+    nonce: 'wrong-nonce', iat: now, exp: now + 300
+  }, 'nonce-key');
+  await assert.rejects(() => validateTelegramIdToken(token, {
+    clientId: '987654321', nonce: 'expected-nonce', now: now * 1000,
+    fetchImpl: async () => ({ ok: true, json: async () => ({ keys: [jwk] }) })
+  }), TelegramAuthError);
+});
+
