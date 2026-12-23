@@ -197,7 +197,13 @@ async function ensureFarmForUser(user, preferredFarmId = null) {
          ORDER BY fm.created_at DESC LIMIT 1`, [key]
       );
     }
-    if (result.rowCount) return result.rows[0];
+    if (result.rowCount) {
+      await client.query(
+        `INSERT INTO user_roles(user_key,role) VALUES($1,'buyer') ON CONFLICT(user_key,role) DO NOTHING`,
+        [key]
+      );
+      return result.rows[0];
+    }
 
     const id = crypto.randomUUID();
     const firstName = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim();
@@ -268,36 +274,6 @@ app.get('/api/health', async (req, res) => {
 
 
  // Website login: verify Telegram's signed Login Widget payload before issuing the shared app session.
-app.post('/api/web-session', async (req, res) => {
-  try {
-    const verifiedUser = validateTelegramLogin(req.body, BOT_TOKEN, {
-      maxAgeSeconds: Number(process.env.MAX_WEB_LOGIN_AGE_SECONDS || 86400)
-    });
-    const farm = await ensureFarmForUser(verifiedUser);
-    const user = { ...verifiedUser, farm_id: farm.id, farm_name: farm.name };
-    await withTransaction(async client => {
-      await client.query(
-        `INSERT INTO app_users(telegram_id, username, first_name, last_name, language_code, photo_url, last_seen_at)
-         VALUES($1,$2,$3,$4,$5,$6,NOW())
-         ON CONFLICT(telegram_id) DO UPDATE SET username=EXCLUDED.username, first_name=EXCLUDED.first_name,
-          last_name=EXCLUDED.last_name, language_code=EXCLUDED.language_code, photo_url=EXCLUDED.photo_url, last_seen_at=NOW()`,
-        [user.id, user.username, user.first_name, user.last_name, user.language_code, user.photo_url]
-      );
-      await logEvent(client, user, {
-        eventKey: `website-login:${user.id}:${req.body.auth_date}`,
-        farmId: farm.id,
-        action: 'login', collection: null, recordId: null, beforeData: null,
-        afterData: { first_name: user.first_name, last_name: user.last_name, username: user.username, source: 'website' }
-      });
-    });
-    const session = createSessionToken(user, SESSION_SECRET, { ttlSeconds: SESSION_TTL_SECONDS });
-    res.json({ user, authenticated: true, access: 'public-edit', sessionToken: session.token, expiresAt: session.expiresAt });
-  } catch (error) {
-    const status = error instanceof TelegramAuthError ? error.status : 500;
-    res.status(status).json({ error: status === 500 ? 'Website authorization configuration error.' : error.message });
-  }
-});
-
 const webLoginNonces = new Map();
 app.get('/api/telegram-login-config', (req, res) => {
   if (!TELEGRAM_LOGIN_CLIENT_ID) return res.status(503).json({ error: 'Telegram сайтига кириш ҳали созланмаган.' });
