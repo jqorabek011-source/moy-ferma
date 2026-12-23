@@ -199,9 +199,8 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
     <div class="login-mark">🐄</div>
     <h2>Мой Ферма</h2>
     <p>Ферма маълумотларингизга кириш учун Telegram орқали тасдиқланг.</p>
-    <div class="login-widget">
-      <script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="MoyFermaBot" data-size="large" data-userpic="false" data-radius="12" data-onauth="onTelegramAuth(user)" data-request-access="write"></script>
-    </div>
+    <button class="btn block" id="telegramLoginBtn" type="button" disabled>Telegram орқали кириш</button>
+    <div class="login-widget" aria-live="polite"></div>
     <small id="loginStatus">Кириш хавфсизлиги Telegram орқали текширилади.</small>
     <a href="https://t.me/MoyFermaBot" target="_blank" rel="noopener">Telegram ботни очиш</a>
   </div>
@@ -213,7 +212,7 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
 <section id="sheet" role="dialog" aria-modal="true" hidden></section>
 <div id="toast" hidden></div>
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>\n<script src="https://oauth.telegram.org/js/telegram-login.js?6"></script>
 <script>
 /* Telegram Mini App API adapter: replaces device-local storage with the shared server database. */
 (() => {
@@ -353,19 +352,53 @@ body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
     get me() { return me; },
     async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); }
   };
-  window.onTelegramAuth = async function(user) {
+  let activeTelegramNonce = null;
+  async function prepareTelegramLogin() {
+    const button = document.getElementById('telegramLoginBtn');
     const status = document.getElementById('loginStatus');
-    if (status) status.textContent = 'Кириш текширилмоқда…';
-    try {
-      const response = await fetch('/api/web-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(user) });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.sessionToken) throw new Error(payload.error || 'Кириш амалга ошмади.');
-      localStorage.setItem('moy-ferma-session-token', payload.sessionToken);
-      location.reload();
-    } catch (error) {
-      if (status) status.textContent = error.message || 'Кириш амалга ошмади. Қайта уриниб кўринг.';
+    if (!button || !window.Telegram?.Login?.init) {
+      if (status) status.textContent = 'Telegram кириш хизмати юкланмади. Саҳифани янгиланг.';
+      return;
     }
-  };
+    try {
+      const response = await fetch('/api/telegram-login-config', { credentials: 'same-origin', cache: 'no-store' });
+      const config = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(config.error || 'Telegram киришини созлаш керак.');
+      activeTelegramNonce = config.nonce;
+      window.Telegram.Login.init({ client_id: Number(config.clientId), scope: ['profile'], lang: 'uz', nonce: activeTelegramNonce }, async result => {
+        if (result?.error) {
+          if (status) status.textContent = 'Telegram кириши бекор қилинди. Қайта уриниб кўринг.';
+          await prepareTelegramLogin();
+          return;
+        }
+        try {
+          if (!result?.id_token || !activeTelegramNonce) throw new Error('Telegram тасдиқ токени топилмади.');
+          if (status) status.textContent = 'Кириш текширилмоқда…';
+          const response = await fetch('/api/telegram-login-session', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin', cache: 'no-store',
+            body: JSON.stringify({ id_token: result.id_token, nonce: activeTelegramNonce })
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok || !payload.sessionToken) throw new Error(payload.error || 'Кириш амалга ошмади.');
+          localStorage.setItem('moy-ferma-session-token', payload.sessionToken);
+          location.reload();
+        } catch (error) {
+          if (status) status.textContent = error.message || 'Кириш амалга ошмади.';
+          await prepareTelegramLogin();
+        }
+      });
+      button.disabled = false;
+      button.onclick = () => {
+        if (!window.Telegram?.Login?.open) return;
+        window.Telegram.Login.open();
+      };
+      if (status) status.textContent = 'Telegram аккаунтингиз билан хавфсиз киринг.';
+    } catch (error) {
+      if (status) status.textContent = error.message || 'Telegram киришини тайёрлаб бўлмади.';
+    }
+  }
+  window.addEventListener('load', () => { if (!window.Telegram?.WebApp?.initData) prepareTelegramLogin(); });
   // The app already calls C.use('db'|'assets'|'downloads'); keep that interface unchanged.
   window.claude = {
     async use(name) {
