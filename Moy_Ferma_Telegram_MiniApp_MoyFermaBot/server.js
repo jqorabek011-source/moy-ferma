@@ -12,7 +12,8 @@ const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : BOT_TOKEN);
-const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 86400);\nconst TELEGRAM_LOGIN_CLIENT_ID = process.env.TELEGRAM_LOGIN_CLIENT_ID || '';
+const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 86400);
+const TELEGRAM_LOGIN_CLIENT_ID = process.env.TELEGRAM_LOGIN_CLIENT_ID || '';
 const ALLOWED_COLLECTIONS = new Set(['animals', 'feeds', 'expenses', 'treatments', 'vitamins']);
 
 if (!BOT_TOKEN && process.env.NODE_ENV === 'production') {
