@@ -1,5 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Мой Ферма — 6.3 · Telegram Mini App</title>
+<title>Мой Ферма — ферма ҳисоби</title>
+<meta name="description" content="Мой Ферма — ферма ҳисоби: моллар, омбор, рацион ва харажатлар. Телефон, компьютер ва Telegram учун ягона тизим.">
+<meta name="theme-color" content="#2E6B4E">
 <meta name="claude:search" content="Мой Ферма — ферма учун мобил илова: моллар олди-сотдиси, ем омбори ва кунлик рацион, даволаш, витамин ва бошқа харажатлар. Ҳар бир молнинг таннархи (cost price) ва фойдаси автоматик ҳисобланади. Айфонда бош экранга қўйиш мумкин. Ферма дафтари, чорвачилик ҳисоби.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
@@ -142,9 +144,68 @@ input[type=file]{padding:9px}
  .profile-animal .bar{margin-top:2px}
  .profile-chart-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.donut-chart{width:148px;height:148px;border-radius:50%;display:grid;place-items:center;flex:none}.donut-center{width:88px;height:88px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5px}.donut-center strong{font-family:var(--head);font-size:15px;line-height:1.15}.donut-center span{font-size:11px;color:var(--muted)}.profile-legend{display:flex;flex-direction:column;gap:7px;min-width:150px;flex:1}.profile-legend .item{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}.profile-legend .key{display:flex;align-items:center;gap:7px;min-width:0}.profile-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}.profile-line{margin-top:12px}.profile-line-head{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:5px}
 @media (prefers-reduced-motion:no-preference){#sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:0}}}
+
+/* Responsive website and phone presentation, backed by one shared app and database. */
+.view-select{width:auto;min-height:40px;padding:8px 24px 8px 9px;font-size:12px;font-weight:600;border-radius:12px}
+#webLogin{min-height:calc(100dvh - 70px);place-items:center;padding:28px 16px}
+.login-card{width:min(100%,440px);padding:28px 24px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.login-card h2{font-size:26px;margin:8px 0}
+.login-card p{color:var(--muted);margin:8px auto 20px;max-width:340px}
+.login-mark{font-size:42px}
+.login-widget{display:flex;justify-content:center;min-height:48px;margin:18px 0}
+.login-card small{display:block;color:var(--muted);font-size:12px}
+.login-card a{display:inline-block;margin-top:18px;color:var(--accent);font-weight:700;text-decoration:none}
+body.auth-required{padding:0;min-height:100dvh}
+body.auth-required .top,body.auth-required #view,body.auth-required #tabs,body.auth-required #fab{display:none!important}
+body.auth-required #webLogin{display:grid!important}
+body.layout-desktop{padding:22px 32px 34px 270px}
+body.layout-desktop .top,body.layout-desktop main{max-width:1440px;margin-inline:auto}
+body.layout-desktop .top{padding-top:8px}
+body.layout-desktop .tabs{position:fixed;inset:0 auto 0 0;width:238px;z-index:30;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:7px;border-top:0;border-right:1px solid var(--line);padding:24px 12px;background:var(--card)}
+body.layout-desktop .tabs button{flex:none;display:grid;grid-template-columns:26px 1fr;align-items:center;justify-items:start;gap:10px;text-align:left;padding:12px 14px;font-size:14px;border-radius:12px}
+body.layout-desktop .tabs button svg{width:22px;height:22px}
+body.layout-desktop .tabs button[aria-current="page"]{background:var(--soft)}
+body.layout-desktop .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.layout-desktop .fab{right:32px;bottom:28px}
+body.layout-phone{padding:0 16px 96px}
+body.layout-phone .tabs{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;flex-direction:row;gap:0;border-right:0;border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+body.layout-phone .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11.5px;text-align:center}
+body.layout-phone .tabs button svg{width:24px;height:24px}
+body.layout-phone .top,body.layout-phone main{max-width:none;margin-inline:0}
+@media(min-width:900px){
+  body:not(.layout-phone):not(.auth-required){padding:22px 32px 34px 270px}
+  body:not(.layout-phone):not(.auth-required) .top,body:not(.layout-phone):not(.auth-required) main{max-width:1440px;margin-inline:auto}
+  body:not(.layout-phone):not(.auth-required) .top{padding-top:8px}
+  body:not(.layout-phone):not(.auth-required) .tabs{position:fixed;inset:0 auto 0 0;width:238px;z-index:30;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:7px;border-top:0;border-right:1px solid var(--line);padding:24px 12px;background:var(--card)}
+  body:not(.layout-phone):not(.auth-required) .tabs button{flex:none;display:grid;grid-template-columns:26px 1fr;align-items:center;justify-items:start;gap:10px;text-align:left;padding:12px 14px;font-size:14px;border-radius:12px}
+  body:not(.layout-phone):not(.auth-required) .tabs button svg{width:22px;height:22px}
+  body:not(.layout-phone):not(.auth-required) .tabs button[aria-current="page"]{background:var(--soft)}
+  body:not(.layout-phone):not(.auth-required) .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body:not(.layout-phone):not(.auth-required) .fab{right:32px;bottom:28px}
+}
+@media(max-width:600px){
+  .top{align-items:center;gap:7px}
+  .top h1{font-size:22px}
+  .top-actions{gap:5px}
+  .view-select{max-width:98px;padding-inline:6px;font-size:10px}
+  .lang-select{max-width:92px;padding-inline:6px;font-size:10px}
+  .top-actions .icon-btn{width:36px;height:36px}
+}
 </style>
 
-<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
+<div class="top"><div><h1 id="title">Мой Ферма</h1><div class="sub" id="subtitle"></div></div><div class="top-actions"><select id="viewMode" class="view-select" aria-label="Кўриниш"><option value="auto">Автоматик</option><option value="phone">Телефон</option><option value="desktop">Компьютер</option></select><select id="languageSelect" class="lang-select" aria-label="Тил"><option value="uz">Ўзбекча</option><option value="ru">Русский</option></select><button class="icon-btn" id="gear" aria-label="Созламалар" title="Созламалар">⚙</button><button type="button" class="icon-btn profile-top-btn" id="profileBtn" aria-label="Профил" title="Профил"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg><span>Профил</span></button></div></div>
+<section id="webLogin" hidden>
+  <div class="login-card">
+    <div class="login-mark">🐄</div>
+    <h2>Мой Ферма</h2>
+    <p>Ферма маълумотларингизга кириш учун Telegram орқали тасдиқланг.</p>
+    <div class="login-widget">
+      <script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="MoyFermaBot" data-size="large" data-userpic="false" data-radius="12" data-onauth="onTelegramAuth(user)" data-request-access="write"></script>
+    </div>
+    <small id="loginStatus">Кириш хавфсизлиги Telegram орқали текширилади.</small>
+    <a href="https://t.me/MoyFermaBot" target="_blank" rel="noopener">Telegram ботни очиш</a>
+  </div>
+</section>
 <main id="view"><div class="empty">Юкланмоқда…</div></main>
 <button class="btn fab" id="fab" hidden></button>
 <nav class="tabs" id="tabs"></nav>
@@ -164,11 +225,14 @@ input[type=file]{padding:9px}
   let sessionToken = null;
   let sessionPromise = null;
   const initData = () => (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || '';
+  const savedToken = () => { try { return localStorage.getItem('moy-ferma-session-token') || ''; } catch (_) { return ''; } };
   async function exchangeTelegramSession() {
     if (sessionPromise) return sessionPromise;
     sessionPromise = (async () => {
       const data = initData();
-      if (!data) throw new Error('Telegram ичидаги бот орқали очинг.');
+      const stored = savedToken();
+      if (!data && stored) { sessionToken = stored; return { sessionToken: stored, user: me }; }
+      if (!data) throw new Error('Сайтга кириш учун Telegram орқали тасдиқланг.');
       const response = await fetch('/api/session', {
         method: 'POST',
         headers: { 'X-Telegram-Init-Data': data },
@@ -181,6 +245,7 @@ input[type=file]{padding:9px}
       if (!payload || !payload.sessionToken || !payload.user) throw new Error('Сервер сессия очмади. Қайта киринг.');
       sessionToken = payload.sessionToken;
       me = payload.user;
+      try { localStorage.setItem('moy-ferma-session-token', sessionToken); } catch (_) {}
       return payload;
     })();
     try { return await sessionPromise; }
@@ -196,6 +261,8 @@ input[type=file]{padding:9px}
     try { payload = await response.json(); } catch (_) {}
     if (response.status === 401 && !retried) {
       sessionToken = null;
+      try { localStorage.removeItem('moy-ferma-session-token'); } catch (_) {}
+      if (!initData()) throw new Error('Сессия муддати тугади. Сайтга қайта киринг.');
       await exchangeTelegramSession();
       return api(path, options, true);
     }
@@ -285,6 +352,19 @@ input[type=file]{padding:9px}
   window.MoyFermaApi = {
     get me() { return me; },
     async audit(limit = 150) { return api(`/api/audit?limit=${encodeURIComponent(limit)}`); }
+  };
+  window.onTelegramAuth = async function(user) {
+    const status = document.getElementById('loginStatus');
+    if (status) status.textContent = 'Кириш текширилмоқда…';
+    try {
+      const response = await fetch('/api/web-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(user) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.sessionToken) throw new Error(payload.error || 'Кириш амалга ошмади.');
+      localStorage.setItem('moy-ferma-session-token', payload.sessionToken);
+      location.reload();
+    } catch (error) {
+      if (status) status.textContent = error.message || 'Кириш амалга ошмади. Қайта уриниб кўринг.';
+    }
   };
   // The app already calls C.use('db'|'assets'|'downloads'); keep that interface unchanged.
   window.claude = {
@@ -424,7 +504,7 @@ const fdate=s=>s?String(s).split('-').reverse().join('.'):'';
 const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
 const todayIdx=()=>di(todayStr());
 
-const APP_VERSION='6.3';
+const APP_VERSION='6.4';
 const S={animals:[],feeds:[],expenses:[],treatments:[],vitamins:[],settings:{ration:{},rationByAnimal:{},units:{},removedFeeds:[],plan:12,customFeeds:[]}};
 const ui={tab:'dash',feedSub:'stock',rationAnimalId:'all',costSub:'treat',animalCostsOpen:false,loaded:{},err:null,lang:(()=>{try{return localStorage.getItem('moy-ferma-lang')||'uz'}catch(e){return 'uz'}})()};
 $('#languageSelect').value=ui.lang;
@@ -544,7 +624,14 @@ const queue=fn=>{const p=wq.then(fn);wq=p.catch(()=>{});return p};
 /* ---------- views ---------- */
 function setHead(t,s){$('#title').textContent=t;$('#subtitle').textContent=s||''}
 function render(){
-  if(!db){$('#view').innerHTML='<div class="card empty">Telegram ичидаги «Мой Ферма» боти орқали очинг. Ҳаволани ботга юборинг ва «Мой Ферма» тугмасини босинг.</div>';applyLanguage();return}
+  if(!db){
+    const telegramOpened=!!(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData);
+    document.body.classList.toggle('auth-required',!telegramOpened);
+    const login=$('#webLogin');if(login)login.hidden=telegramOpened;
+    $('#view').innerHTML=telegramOpened?'<div class="empty">Telegram сессияси текширилмоқда…</div>':'';
+    applyLanguage();return;
+  }
+  document.body.classList.remove('auth-required');const login=$('#webLogin');if(login)login.hidden=true;
   const all=Object.keys(COL).every(k=>ui.loaded[k])&&ui.loaded.settings;
   if(!all){$('#view').innerHTML='<div class="empty">Юкланмоқда…'+(ui.slow?'<br><span class="small">Уланиш секин. Интернетни текширинг.</span>':'')+'</div>';applyLanguage();return}
   const R=compute(S,todayIdx());
@@ -1147,6 +1234,10 @@ document.addEventListener('change',e=>{
   else{const rationByAnimal={...(S.settings.rationByAnimal||{})};rationByAnimal[ui.rationAnimalId]={...(rationByAnimal[ui.rationAnimalId]||{}),[i.dataset.ration]:num(i.value)};setSettings({rationByAnimal}).then(()=>toast('Сақланди')).catch(()=>toast('Сақлаб бўлмади'));}
 });
 $('#scrim').onclick=closeSheet; $('#gear').onclick=settingsForm; $('#profileBtn').onclick=()=>{ui.tab='profile';render();window.scrollTo(0,0)};
+const viewMode=$('#viewMode');
+const savedView=(()=>{try{return localStorage.getItem('moy-ferma-view')||'auto'}catch(e){return 'auto'}})();
+if(viewMode){viewMode.value=['auto','phone','desktop'].includes(savedView)?savedView:'auto';document.body.classList.toggle('layout-phone',viewMode.value==='phone');document.body.classList.toggle('layout-desktop',viewMode.value==='desktop');}
+viewMode?.addEventListener('change',e=>{const v=['auto','phone','desktop'].includes(e.target.value)?e.target.value:'auto';document.body.classList.toggle('layout-phone',v==='phone');document.body.classList.toggle('layout-desktop',v==='desktop');try{localStorage.setItem('moy-ferma-view',v)}catch(err){}});
 $('#languageSelect').addEventListener('change',e=>{ui.lang=e.target.value==='ru'?'ru':'uz';try{localStorage.setItem('moy-ferma-lang',ui.lang)}catch(err){}if(!$('#sheet').hidden)closeSheet();$('#toast').hidden=true;render();applyLanguage();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 
