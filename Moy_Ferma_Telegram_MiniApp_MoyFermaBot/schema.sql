@@ -102,7 +102,7 @@ BEGIN
 
   UPDATE app_records SET farm_id = v_legacy_farm_id WHERE farm_id IS NULL;
   UPDATE audit_log SET farm_id = v_legacy_farm_id
-    WHERE farm_id IS NULL AND collection IS NOT NULL;
+    WHERE farm_id IS NULL;
 END $$;
 
 ALTER TABLE app_records
