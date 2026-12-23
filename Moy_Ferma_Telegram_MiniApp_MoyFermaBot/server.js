@@ -242,6 +242,7 @@ async function seedDatabaseIfEmpty() {
           [collection, id, JSON.stringify(data)]
         );
         await logEvent(client, null, {
+          farmId: LEGACY_FARM_ID,
           action: 'seed', collection, recordId: id, beforeData: null, afterData: data,
           changedFields: Object.keys(data).map(field => ({ field, old: null, new: field === 'photo' ? '[расм бор]' : data[field] }))
         });
@@ -252,7 +253,7 @@ async function seedDatabaseIfEmpty() {
       `INSERT INTO app_records(collection, record_id, data) VALUES('settings','main',$1::jsonb)
        ON CONFLICT (collection, record_id) DO NOTHING`, [JSON.stringify(settings)]
     );
-    await logEvent(client, null, { action: 'seed', collection: 'settings', recordId: 'main', beforeData: null, afterData: settings });
+    await logEvent(client, null, { farmId: LEGACY_FARM_ID, action: 'seed', collection: 'settings', recordId: 'main', beforeData: null, afterData: settings });
   });
 }
 
@@ -488,7 +489,7 @@ app.get('/api/records/:collection', sessionAuth, async (req, res, next) => {
     const collection = req.params.collection;
     if (!ALLOWED_COLLECTIONS.has(collection)) return res.status(404).json({ error: 'Unknown collection.' });
     const result = await pool.query(
-      'SELECT record_id AS id, data FROM app_records WHERE collection=$1 ORDER BY created_at ASC', [collection]
+      'SELECT record_id AS id, data FROM app_records WHERE farm_id=$1 AND collection=$2 ORDER BY created_at ASC', [req.farmId, collection]
     );
     res.json(result.rows.map(row => ({ id: row.id, ...row.data })));
   } catch (error) { next(error); }
@@ -504,8 +505,8 @@ app.post('/api/records/:collection', sessionAuth, async (req, res, next) => {
     delete data.id;
     await withTransaction(async client => {
       await client.query(
-        'INSERT INTO app_records(collection, record_id, data, updated_by) VALUES($1,$2,$3::jsonb,$4)',
-        [collection, id, JSON.stringify(data), req.telegram.id]
+        'INSERT INTO app_records(farm_id, collection, record_id, data, updated_by) VALUES($1,$2,$3,$4::jsonb,$5)',
+        [req.farmId, collection, id, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: 'create', collection, recordId: id, beforeData: null, afterData: data });
     });
@@ -521,12 +522,12 @@ app.put('/api/records/:collection/:id', sessionAuth, async (req, res, next) => {
     const data = { ...req.body };
     delete data.id;
     const outcome = await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       const beforeData = prior.rowCount ? prior.rows[0].data : null;
       await client.query(
-        `INSERT INTO app_records(collection, record_id, data, updated_by) VALUES($1,$2,$3::jsonb,$4)
-         ON CONFLICT(collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
-        [collection, id, JSON.stringify(data), req.telegram.id]
+        `INSERT INTO app_records(farm_id, collection, record_id, data, updated_by) VALUES($1,$2,$3,$4::jsonb,$5)
+         ON CONFLICT(farm_id,collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
+        [req.farmId, collection, id, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: beforeData ? 'update' : 'create', collection, recordId: id, beforeData, afterData: data });
       return beforeData ? 'updated' : 'created';
@@ -541,14 +542,14 @@ app.patch('/api/records/:collection/:id', sessionAuth, async (req, res, next) =>
     if (!ALLOWED_COLLECTIONS.has(collection) || !safeId(id)) return res.status(404).json({ error: 'Record not found.' });
     if (!isPlainObject(req.body)) return res.status(400).json({ error: 'A JSON object is required.' });
     await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       if (!prior.rowCount) throw Object.assign(new Error('Record not found.'), { status: 404 });
       const beforeData = prior.rows[0].data;
       const afterData = { ...beforeData, ...req.body };
       delete afterData.id;
       await client.query(
-        'UPDATE app_records SET data=$3::jsonb, updated_at=NOW(), updated_by=$4 WHERE collection=$1 AND record_id=$2',
-        [collection, id, JSON.stringify(afterData), req.telegram.id]
+        'UPDATE app_records SET data=$4::jsonb, updated_at=NOW(), updated_by=$5 WHERE farm_id=$1 AND collection=$2 AND record_id=$3',
+        [req.farmId, collection, id, JSON.stringify(afterData), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: 'update', collection, recordId: id, beforeData, afterData });
     });
@@ -561,10 +562,10 @@ app.delete('/api/records/:collection/:id', sessionAuth, async (req, res, next) =
     const { collection, id } = req.params;
     if (!ALLOWED_COLLECTIONS.has(collection) || !safeId(id)) return res.status(404).json({ error: 'Record not found.' });
     await withTransaction(async client => {
-      const prior = await client.query('SELECT data FROM app_records WHERE collection=$1 AND record_id=$2 FOR UPDATE', [collection, id]);
+      const prior = await client.query('SELECT data FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3 FOR UPDATE', [req.farmId, collection, id]);
       if (!prior.rowCount) return;
       const beforeData = prior.rows[0].data;
-      await client.query('DELETE FROM app_records WHERE collection=$1 AND record_id=$2', [collection, id]);
+      await client.query('DELETE FROM app_records WHERE farm_id=$1 AND collection=$2 AND record_id=$3', [req.farmId, collection, id]);
       await logEvent(client, req.telegram, { action: 'delete', collection, recordId: id, beforeData, afterData: null });
     });
     res.json({ id, status: 'deleted' });
@@ -573,7 +574,7 @@ app.delete('/api/records/:collection/:id', sessionAuth, async (req, res, next) =
 
 app.get('/api/settings', sessionAuth, async (req, res, next) => {
   try {
-    const result = await pool.query("SELECT data FROM app_records WHERE collection='settings' AND record_id='main'");
+    const result = await pool.query("SELECT data FROM app_records WHERE farm_id=$1 AND collection='settings' AND record_id='main'", [req.farmId]);
     res.json({ exists: !!result.rowCount, data: result.rowCount ? result.rows[0].data : {} });
   } catch (error) { next(error); }
 });
@@ -583,12 +584,12 @@ app.put('/api/settings', sessionAuth, async (req, res, next) => {
     if (!isPlainObject(req.body)) return res.status(400).json({ error: 'A JSON object is required.' });
     const data = { ...req.body };
     await withTransaction(async client => {
-      const prior = await client.query("SELECT data FROM app_records WHERE collection='settings' AND record_id='main' FOR UPDATE");
+      const prior = await client.query("SELECT data FROM app_records WHERE farm_id=$1 AND collection='settings' AND record_id='main' FOR UPDATE", [req.farmId]);
       const beforeData = prior.rowCount ? prior.rows[0].data : null;
       await client.query(
-        `INSERT INTO app_records(collection,record_id,data,updated_by) VALUES('settings','main',$1::jsonb,$2)
-         ON CONFLICT(collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
-        [JSON.stringify(data), req.telegram.id]
+        `INSERT INTO app_records(farm_id,collection,record_id,data,updated_by) VALUES($1,'settings','main',$2::jsonb,$3)
+         ON CONFLICT(farm_id,collection,record_id) DO UPDATE SET data=EXCLUDED.data, updated_at=NOW(), updated_by=EXCLUDED.updated_by`,
+        [req.farmId, JSON.stringify(data), req.telegram.id]
       );
       await logEvent(client, req.telegram, { action: beforeData ? 'update' : 'create', collection: 'settings', recordId: 'main', beforeData, afterData: data });
     });
@@ -608,7 +609,7 @@ app.get('/api/audit', sessionAuth, async (req, res, next) => {
     const result = await pool.query(
       `SELECT id, action, collection, record_id, actor_id::text AS actor_id,
               actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields, created_at
-       FROM audit_log ORDER BY id DESC LIMIT $1`, [limit]
+       FROM audit_log WHERE farm_id=$1 OR farm_id IS NULL ORDER BY id DESC LIMIT $2`, [req.farmId, limit]
     );
     res.json(result.rows);
   } catch (error) { next(error); }
