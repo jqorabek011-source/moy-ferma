@@ -115,3 +115,16 @@ test('preserves website guest identity in a signed session token', () => {
   assert.equal(result.user.auth_type, 'guest');
   assert.equal(result.user.guest_id, user.guest_id);
 });
+
+test('preserves buyer farm context inside the signed app session', () => {
+  const now = 1_800_000_000;
+  const user = {
+    id: '640102633',
+    auth_type: 'telegram',
+    farm_id: '11111111-1111-4111-8111-111111111111'
+  };
+  const issued = createSessionToken(user, 'test-session-secret', { now: now * 1000, ttlSeconds: 86400 });
+  const result = validateSessionToken(issued.token, 'test-session-secret', { now: (now + 120) * 1000 });
+  assert.equal(result.user.farm_id, user.farm_id);
+  assert.equal(result.user.auth_type, 'telegram');
+});
