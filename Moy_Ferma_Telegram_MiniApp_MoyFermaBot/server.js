@@ -14,6 +14,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || (process.env.NODE_ENV === 'production' ? '' : BOT_TOKEN);
 const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || 7 * 86400);
 const TELEGRAM_LOGIN_CLIENT_ID = process.env.TELEGRAM_LOGIN_CLIENT_ID || '';
+const LEGACY_FARM_ID = '11111111-1111-4111-8111-111111111111';
 const ALLOWED_COLLECTIONS = new Set(['animals', 'feeds', 'expenses', 'treatments', 'vitamins']);
 
 if (!BOT_TOKEN && process.env.NODE_ENV === 'production') {
@@ -104,11 +105,12 @@ async function logEvent(client, actor, event) {
   const name = actor ? actorName(actor) : 'Тизим';
   await client.query(
     `INSERT INTO audit_log
-      (event_key, action, collection, record_id, actor_id, actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11::jsonb)
+      (event_key, farm_id, action, collection, record_id, actor_id, actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb)
      ON CONFLICT (event_key) DO NOTHING`,
     [
       event.eventKey || null,
+      event.farmId || (actor && actor.farm_id) || null,
       event.action,
       event.collection || null,
       event.recordId || null,
@@ -138,16 +140,19 @@ function telegramAuth(req, res, next) {
   }
 }
 
-function sessionAuth(req, res, next) {
+async function sessionAuth(req, res, next) {
   try {
     const header = req.get('Authorization') || '';
-    const match = header.match(/^Bearer\s+(.+)$/i);
+    const match = header.match(/^Bearer\\s+(.+)$/i);
     if (!match) throw new TelegramAuthError('App session is missing. Reopen the Mini App.');
     const result = validateSessionToken(match[1], SESSION_SECRET);
-    req.telegram = result.user;
+    const farm = await ensureFarmForUser(result.user, result.user.farm_id);
+    req.telegram = { ...result.user, farm_id: farm.id, farm_name: farm.name };
+    req.farmId = farm.id;
     next();
   } catch (error) {
-    const status = error instanceof TelegramAuthError ? error.status : 500;
+    const status = error instanceof TelegramAuthError ? error.status : Number(error.status || 500);
+    if (status >= 500) console.error('Session/farm resolution error:', error.message);
     res.status(status).json({ error: status === 500 ? 'Server session configuration error.' : error.message });
   }
 }
@@ -165,6 +170,49 @@ async function withTransaction(work) {
   } finally {
     client.release();
   }
+}
+
+function userKey(user) {
+  if (user?.auth_type === 'guest' && user.guest_id) return `guest:${user.guest_id}`;
+  return `telegram:${String(user?.id || '')}`;
+}
+
+async function ensureFarmForUser(user, preferredFarmId = null) {
+  const key = userKey(user);
+  return withTransaction(async client => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
+    let result = null;
+    if (preferredFarmId) {
+      result = await client.query(
+        `SELECT f.id, f.name, fm.role
+         FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+         WHERE fm.user_key=$1 AND f.id=$2 LIMIT 1`, [key, preferredFarmId]
+      );
+    }
+    if (!result?.rowCount) {
+      result = await client.query(
+        `SELECT f.id, f.name, fm.role
+         FROM farm_members fm JOIN farms f ON f.id=fm.farm_id
+         WHERE fm.user_key=$1
+         ORDER BY fm.created_at DESC LIMIT 1`, [key]
+      );
+    }
+    if (result.rowCount) return result.rows[0];
+
+    const id = crypto.randomUUID();
+    const firstName = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim();
+    const name = firstName ? `${firstName} фермаси` : 'Менинг фермам';
+    await client.query('INSERT INTO farms(id,name,owner_key,created_by) VALUES($1,$2,$3,$3)', [id, name, key]);
+    await client.query(
+      'INSERT INTO farm_members(farm_id,user_key,role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+      [id, key, 'owner']
+    );
+    await client.query(
+      `INSERT INTO user_roles(user_key,role) VALUES($1,'buyer') ON CONFLICT(user_key,role) DO NOTHING`,
+      [key]
+    );
+    return { id, name, role: 'owner' };
+  });
 }
 
 async function ensureSchema() {
