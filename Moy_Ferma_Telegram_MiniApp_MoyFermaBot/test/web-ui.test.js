@@ -8,8 +8,9 @@ const path = require('node:path');
 
 test('all inline scripts in the web app are valid JavaScript', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)]
-    .map(match => match[1]).filter(source => source.trim());
+  const scripts = html.split('<script>').slice(1)
+    .map(part => part.split('</script>')[0])
+    .filter(source => source.trim());
   assert.ok(scripts.length > 0, 'expected inline app scripts');
   scripts.forEach((source, index) => assert.doesNotThrow(() => new vm.Script(source), `inline script #${index + 1}`));
 });
