@@ -585,7 +585,7 @@ app.get('/api/audit', sessionAuth, async (req, res, next) => {
     const result = await pool.query(
       `SELECT id, action, collection, record_id, actor_id::text AS actor_id,
               actor_username, actor_guest_id, actor_name, before_data, after_data, changed_fields, created_at
-       FROM audit_log WHERE farm_id=$1 OR farm_id IS NULL ORDER BY id DESC LIMIT $2`, [req.farmId, limit]
+       FROM audit_log WHERE farm_id=$1 ORDER BY id DESC LIMIT $2`, [req.farmId, limit]
     );
     res.json(result.rows);
   } catch (error) { next(error); }
